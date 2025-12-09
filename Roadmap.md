@@ -12,7 +12,7 @@
 
 - **Язык**: `Go`
 - **Ядро API**: `chi` + «чистая архитектура»
-- **Конфигурация**: `godotenv`, `envconfig` (возможное использование `viper`)
+- **Конфигурация**: `godotenv`, `envconfig`, `viper`
 - **База данных**: `PostgreSQL` >= 15
 - **Драйвер БД**: `pgx/pgxpool`
 - **ORM / Query Builder**: `sqlc`, `jmoiron/sqlx`
