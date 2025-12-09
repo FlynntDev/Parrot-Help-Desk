@@ -1,0 +1,31 @@
+server:
+  port: 8080
+  host: 0.0.0.0
+
+postgres:
+  host: postgres
+  port: 5432
+  user: ${POSTGRES_USERNAME}
+  password: ${POSTGRES_PASSWORD}
+  dbname: ${POSTGRES_DBNAME}
+
+logger:
+  level: debug
+  format: json
+  output: stdout
+
+cron:
+  schedule: "0 0 * * *"
+  timezone: "UTC"
+
+audit:
+  enabled: true
+  retention_days: 30
+
+auth:
+  jwt_secret: ${AUTH_JWT_SECRET}
+  access_expire_min: "30m"
+  refresh_expire_hour: "240h"
+
+memcache:
+  addr: "memcached:11211" # Использовать "memcached:11211", если приложение запускается внутри Docker-контейнера. И "127.0.0.1:11211" если запускается локально.
