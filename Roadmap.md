@@ -4,43 +4,26 @@
 
 Репозиторий: github.com/FlynntDev/Parrot-Help-Desk
 
-
-
 Цель: Реализовать REST API backend для тикет системы HelpDesk
 
 
 
 ##### Стек:
 
-
-
-Язык: 			Go
-
-Ядро API: 		Chi + чистая архитектура
-
-База данных:		PostgreSQL 15+
-
-Драйвер БД		pgx/pgxpool
-
-ORM/Query Builder	sqlc + jmoiron/sqlx
-
-Миграции		golang-migrate/migrate
-
-Конфигурация		envconfig + godotenv //Viper?
-
-Валидация		go-playground/validator/v10
-
-JWT			golang-jwt/jwt/v4
-
-WebSocket		nhooyr.io/websocket
-
-Контейнеризация		Docker + Docker Compose
-
-Логирование		slog (structured) + zerolog для JSON
-
-Кэширование		Redis 7+
-
-Фоновые задачи		asynq или machinery
+- **Язык**: `Go`
+- **Ядро API**: `chi` + «чистая архитектура»
+- **Конфигурация**: `godotenv`, `envconfig` (возможное использование `viper`)
+- **База данных**: `PostgreSQL` >= 15
+- **Драйвер БД**: `pgx/pgxpool`
+- **ORM / Query Builder**: `sqlc`, `jmoiron/sqlx`
+- **Миграции**: `golang-migrate/migrate`
+- **Валидация**: `go-playground/validator/v10`
+- **JWT**: `golang-jwt/jwt/v4`
+- **WebSocket**: `nhooyr.io/websocket`
+- **Контейнеризация**: `Docker`, `Docker Compose`
+- **Логирование**: `slog` (structured), `zerolog` (JSON)
+- **Кэширование**: `Redis` >= 7
+- **Фоновые задачи**: `asynq` или `machinery`
 
 
 
@@ -71,7 +54,7 @@ Load Balancer   <-->  WebSocket Gateway (при росте)
 1. Инициализация проекта: структура, go.mod, Docker
 2. Базовая конфигурация (env, логгер, ошибки)
 3. Подключение PostgreSQL (миграции, пул соединений)
-4. Подключение Redis (кэш, сессии)
+4. Подключение Redis (кэш, сессии) // Временно отложить пока проект не станет MVP
 5. Health checks и graceful shutdown
 
 
