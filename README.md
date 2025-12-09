@@ -1,29 +1,25 @@
-# Parrot-Help-Desk
+### Название проекта: Parrot-Help-Desk
 
-Структура проекта
 
-Parrot-Help-Desk/
-├── cmd/
-│   └── api/                 # Точка входа приложения (HTTP сервер)
-├── internal/                # Внутренние пакеты, домены и реализации
-│   ├── api/
-│   │   ├── handlers/        # HTTP обработчики
-│   │   └── middleware/      # HTTP middleware
-│   ├── app/
-│   │   ├── repositories/    # Реализации репозиториев
-│   │   └── services/        # Сервисы бизнес-логики
-│   ├── config/              # Конфигурация приложения (internal)
-│   └── domain/              # Сущности и интерфейсы домена (internal)
-├── config/                  # Внешняя/корневовая конфигурация (если есть)
-├── domain/                  # Общие модели/интерфейсы (если есть)
-├── docs/                    # Документация
-├── migrations/              # SQL миграции
-├── pkg/                     # Пакеты публичного назначения (утилиты, SDK)
-├── logger/                  # Логирование (пакет/модуль)
-├── utils/                   # Утилиты
-├── scripts/                 # Скрипты для сборки/развертывания
-├── tests/                   # Интеграционные/внешние тесты
-├── go.mod
-├── README.md
-├── Roadmap.md
-└── gitflow.md
+Цель: Реализовать REST API backend для тикет системы HelpDesk
+
+
+##### Стек:
+
+- **Язык**: `Go`
+- **Ядро API**: `chi` + «чистая архитектура»
+- **Конфигурация**: `godotenv`, `envconfig`, `viper`
+- **База данных**: `PostgreSQL` >= 15
+- **Драйвер БД**: `pgx/pgxpool`
+- **ORM / Query Builder**: `sqlc`, `jmoiron/sqlx`
+- **Миграции**: `golang-migrate/migrate`
+- **Валидация**: `go-playground/validator/v10`
+- **JWT**: `golang-jwt/jwt/v4`
+- **WebSocket**: `nhooyr.io/websocket`
+- **Контейнеризация**: `Docker`, `Docker Compose`
+- **Логирование**: `slog` (structured), `zerolog` (JSON)
+- **Кэширование**: `Redis` >= 7
+- **Фоновые задачи**: `asynq` или `machinery`
+
+
+
