@@ -17,6 +17,7 @@ go.sum
 *.swo
 
 # Logs
+*.txt
 *.log
 
 # Docker
