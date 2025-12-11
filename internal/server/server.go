@@ -3,22 +3,26 @@ package server
 import (
 	"fmt"
 	"net/http"
+	"strconv"
+	"time"
 
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/config"
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/logger"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-func StartServer() error {
-
+func StartServer(cfg *config.ServerConfig) error {
 	r := chi.NewRouter()
 	r.Use(middleware.Logger) // Использование стандартного middleware логирования
 
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("Привет, мир! Сервер chi запущен!"))
+		s := fmt.Sprintf("Сервер успешно запущен,текущее время %s", time.Now().Format(time.DateTime))
+		w.Write([]byte(s))
 	})
 
-	port := ":8080" // Вы можете изменить порт на любой другой, например ":8080"
-	fmt.Printf("Сервер запускается на порту %s\n", port)
-	http.ListenAndServe(port, r)
-	return nil
+	addr := cfg.Host + ":" + strconv.Itoa(cfg.Port)
+	logger.Info("Start server", "addr", addr)
+	fmt.Printf("Сервер запускается на %s\n", addr)
+	return http.ListenAndServe(addr, r)
 }
