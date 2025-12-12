@@ -5,25 +5,39 @@ import (
 	"time"
 
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/config"
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/db"
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/logger"
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/server"
 )
 
 func main() {
-	//TODO: Init Logger
-	//TODO: Init Postgres
-	//TODO: Init Server
 
-	// Base Test Server Chi
+	//Init Logger
+	logger.Init("" + time.Now().Format("01_02_2006") + ".log")
+
+	//TODO: Init Postgres
+
+	// Load Config
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		log.Fatalf("Failed to load config: %v", err)
+		log.Fatalf("failed to load config: %v", err)
 	}
-
 	if err := cfg.ValidateConfig(); err != nil {
-		log.Fatalf("Configuration validation failed: %v", err)
+		log.Fatalf("configuration validation failed: %v", err)
 	}
 
-	logger.Init("" + time.Now().Format("01_02_2006") + ".log")
+	//Init migrations
+	if err := db.RunMigrations(cfg.Postgres, "./migrations"); err != nil {
+		log.Fatal(err)
+	}
+
+	// init connect Postgres
+	pool, err := db.NewPostgres(cfg.Postgres)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer pool.Close()
+
+	//Start Server
 	server.StartServer(&cfg.Server)
 }
