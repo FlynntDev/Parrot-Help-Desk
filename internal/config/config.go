@@ -38,6 +38,8 @@ type PostgresConfig struct {
 	User     string `mapstructure:"user"`
 	Password string `mapstructure:"password"`
 	DBName   string `mapstructure:"dbname"`
+	MaxConns int    `mapstructure:"maxconns"`
+	SSLmode  string `mapstructure:"sslmode"`
 }
 
 type LoggerConfig struct {
