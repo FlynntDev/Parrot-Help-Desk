@@ -8,6 +8,8 @@ postgres:
   user: ${POSTGRES_USERNAME}
   password: ${POSTGRES_PASSWORD}
   dbname: ${POSTGRES_DBNAME}
+  maxconns: 20
+  sslmode: disable
 
 logger:
   level: debug
