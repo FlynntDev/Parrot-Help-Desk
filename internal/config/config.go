@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/FlynntDev/Parrot-Help-Desk/internal/logger"
+	"github.com/FlynntDev/Parrot-Help-Desk/pkg/logger"
 
 	"github.com/joho/godotenv"
 	"github.com/spf13/viper"

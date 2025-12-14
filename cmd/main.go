@@ -2,42 +2,38 @@ package main
 
 import (
 	"log"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/app"
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/config"
-	"github.com/FlynntDev/Parrot-Help-Desk/internal/db"
-	"github.com/FlynntDev/Parrot-Help-Desk/internal/logger"
-	"github.com/FlynntDev/Parrot-Help-Desk/internal/server"
 )
 
 func main() {
-
-	//Init Logger
-	logger.Init("" + time.Now().Format("01_02_2006") + ".log")
-
-	//TODO: Init Postgres
-
-	// Load Config
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		log.Fatalf("failed to load config: %v", err)
-	}
-	if err := cfg.ValidateConfig(); err != nil {
-		log.Fatalf("configuration validation failed: %v", err)
-	}
-
-	//Init migrations
-	if err := db.RunMigrations(cfg.Postgres, "./migrations"); err != nil {
 		log.Fatal(err)
 	}
 
-	// init connect Postgres
-	pool, err := db.NewPostgres(cfg.Postgres)
+	application, err := app.New(cfg)
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer pool.Close()
 
-	//Start Server
-	server.StartServer(&cfg.Server)
+	// graceful shutdown
+	go func() {
+		if err := application.Run(); err != nil {
+			log.Fatal(err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	log.Println("shutting down server...")
+	// ctx для graceful shutdown
+	time.Sleep(1 * time.Second)
 }

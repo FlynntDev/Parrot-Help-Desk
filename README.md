@@ -23,3 +23,36 @@
 
 
 
+internal/
+├── modules/
+│   ├── user/
+│   │   ├── domain/
+│   │   ├── repository/
+│   │   ├── usecase/
+│   │   ├── handlers/
+│   │   └── routes.go
+│   ├── ticket/
+│   │   ├── domain/
+│   │   ├── repository/
+│   │   ├── usecase/
+│   │   ├── handlers/
+│   │   └── routes.go
+│   └── auth/
+│       ├── domain/
+│       ├── usecase/
+│       ├── handlers/
+│       └── routes.go
+├── delivery/
+│   ├── http/
+│   │   ├── middleware/
+│   │   ├── routes/
+│   │   └── server.go
+│   └── websocket/
+├── pkg/
+│   ├── database/
+│   ├── redis/
+│   ├── jwt/
+│   ├── validator/
+│   └── logger/
+└── app/
+    └── app.go
