@@ -460,189 +460,184 @@
             </div>
         </div>
     </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Элементы DOM
-            const loginForm = document.getElementById('loginForm');
-            const usernameInput = document.getElementById('username');
-            const passwordInput = document.getElementById('password');
-            const togglePasswordBtn = document.getElementById('togglePassword');
-            const submitBtn = document.getElementById('submitBtn');
-            const btnText = document.getElementById('btnText');
-            const btnLoader = document.getElementById('btnLoader');
-            const usernameError = document.getElementById('usernameError');
-            const passwordError = document.getElementById('passwordError');
-            const formError = document.getElementById('formError');
-            const formSuccess = document.getElementById('formSuccess');
-            const rememberMeCheckbox = document.getElementById('rememberMe');
-            
-            // Загружаем сохраненные учетные данные, если пользователь выбрал "Запомнить меня"
-            const savedCredentials = JSON.parse(localStorage.getItem('parrotHelpDeskCredentials'));
-            if (savedCredentials && savedCredentials.rememberMe) {
-                usernameInput.value = savedCredentials.username;
-                passwordInput.value = savedCredentials.password;
-                rememberMeCheckbox.checked = true;
-            }
-            
-            // Переключение видимости пароля
-            togglePasswordBtn.addEventListener('click', function() {
-                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-                passwordInput.setAttribute('type', type);
-                this.innerHTML = type === 'password' ? '<i class="fas fa-eye"></i>' : '<i class="fas fa-eye-slash"></i>';
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Элементы DOM
+    const loginForm = document.getElementById('loginForm');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const togglePasswordBtn = document.getElementById('togglePassword');
+    const submitBtn = document.getElementById('submitBtn');
+    const btnText = document.getElementById('btnText');
+    const btnLoader = document.getElementById('btnLoader');
+    const usernameError = document.getElementById('usernameError');
+    const passwordError = document.getElementById('passwordError');
+    const formError = document.getElementById('formError');
+    const formSuccess = document.getElementById('formSuccess');
+    const rememberMeCheckbox = document.getElementById('rememberMe');
+    
+    // Автозаполнение демо-данных
+    usernameInput.value = 'admin@helpdesk.local';
+    passwordInput.value = 'admin123';
+    
+    // Переключение видимости пароля
+    togglePasswordBtn.addEventListener('click', function() {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        this.innerHTML = type === 'password' ? '<i class="fas fa-eye"></i>' : '<i class="fas fa-eye-slash"></i>';
+    });
+    
+    // Валидация формы
+    function validateForm() {
+        let isValid = true;
+        
+        // Сброс предыдущих ошибок
+        usernameError.style.display = 'none';
+        passwordError.style.display = 'none';
+        formError.style.display = 'none';
+        formSuccess.style.display = 'none';
+        
+        // Проверка имени пользователя
+        if (!usernameInput.value.trim()) {
+            usernameError.style.display = 'flex';
+            isValid = false;
+        }
+        
+        // Проверка пароля
+        if (!passwordInput.value) {
+            passwordError.style.display = 'flex';
+            isValid = false;
+        }
+        
+        return isValid;
+    }
+    
+    // Обработка отправки формы
+    loginForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        if (!validateForm()) {
+            return;
+        }
+        
+        // Показываем индикатор загрузки
+        btnText.style.display = 'none';
+        btnLoader.style.display = 'block';
+        submitBtn.disabled = true;
+        formError.style.display = 'none';
+        formSuccess.style.display = 'none';
+        
+        try {
+            // Отправляем запрос к нашему API
+            const response = await fetch('/api/v1/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    email: usernameInput.value,  // отправляем как email
+                    password: passwordInput.value
+                })
             });
             
-            // Валидация формы
-            function validateForm() {
-                let isValid = true;
-                
-                // Сброс предыдущих ошибок
-                usernameError.style.display = 'none';
-                passwordError.style.display = 'none';
-                formError.style.display = 'none';
-                
-                // Проверка имени пользователя
-                if (!usernameInput.value.trim()) {
-                    usernameError.style.display = 'flex';
-                    isValid = false;
-                }
-                
-                // Проверка пароля
-                if (!passwordInput.value) {
-                    passwordError.style.display = 'flex';
-                    isValid = false;
-                }
-                
-                return isValid;
-            }
+            const data = await response.json();
             
-            // Обработка отправки формы
-            loginForm.addEventListener('submit', async function(e) {
-                e.preventDefault();
+            if (response.ok) {
+                // Успешный вход
+                formSuccess.style.display = 'flex';
                 
-                if (!validateForm()) {
-                    return;
-                }
+                // Сохраняем данные пользователя в localStorage
+                localStorage.setItem('parrotHelpDeskUser', JSON.stringify({
+                    username: data.user.email,
+                    role: data.user.role,
+                    token: data.token
+                }));
                 
                 // Сохраняем учетные данные, если выбрано "Запомнить меня"
                 if (rememberMeCheckbox.checked) {
-                    const credentials = {
+                    localStorage.setItem('parrotHelpDeskCredentials', JSON.stringify({
                         username: usernameInput.value,
                         password: passwordInput.value,
                         rememberMe: true
-                    };
-                    localStorage.setItem('parrotHelpDeskCredentials', JSON.stringify(credentials));
+                    }));
                 } else {
                     localStorage.removeItem('parrotHelpDeskCredentials');
                 }
                 
-                // Показываем индикатор загрузки
-                btnText.style.display = 'none';
-                btnLoader.style.display = 'block';
-                submitBtn.disabled = true;
-                formError.style.display = 'none';
-                
-                // Имитация запроса к API (в реальном приложении здесь будет fetch к вашему бэкенду)
-                setTimeout(async () => {
-                    try {
-                        // В реальном приложении здесь будет примерно такой код:
-                        // const response = await fetch('/api/v1/auth/login', {
-                        //     method: 'POST',
-                        //     headers: {
-                        //         'Content-Type': 'application/json',
-                        //     },
-                        //     body: JSON.stringify({
-                        //         login: usernameInput.value,
-                        //         password: passwordInput.value
-                        //     })
-                        // });
-                        // 
-                        // const data = await response.json();
-                        // 
-                        // if (response.ok) {
-                        //     // Сохраняем токен
-                        //     localStorage.setItem('token', data.token);
-                        //     localStorage.setItem('user', JSON.stringify(data.user));
-                        //     // Перенаправляем на главную страницу
-                        //     window.location.href = '/dashboard.html';
-                        // } else {
-                        //     throw new Error(data.message || 'Ошибка входа');
-                        // }
-                        
-                        // Для демонстрации имитируем успешный вход для демо-учетных данных
-                        const demoCredentials = [
-                            { username: 'admin@helpdesk.local', password: 'admin123', role: 'admin' },
-                            { username: 'agent@helpdesk.local', password: 'agent123', role: 'agent' },
-                            { username: 'user@helpdesk.local', password: 'user123', role: 'user' }
-                        ];
-                        
-                        const matchedCredential = demoCredentials.find(
-                            cred => cred.username === usernameInput.value && cred.password === passwordInput.value
-                        );
-                        
-                        if (matchedCredential) {
-                            // Успешный вход
-                            formSuccess.style.display = 'flex';
-                            
-                            // Сохраняем данные пользователя в localStorage
-                            localStorage.setItem('parrotHelpDeskUser', JSON.stringify({
-                                username: matchedCredential.username,
-                                role: matchedCredential.role,
-                                token: 'demo-jwt-token-' + Date.now()
-                            }));
-                            
-                            // Перенаправляем на "панель управления" через 2 секунды
-                            setTimeout(() => {
-                                // В реальном приложении здесь будет переход на реальную панель
-                                // window.location.href = '/dashboard.html';
-                                alert(`Добро пожаловать, ${matchedCredential.username}! В реальном приложении вы были бы перенаправлены на панель управления.`);
-                                
-                                // Сброс формы
-                                btnText.style.display = 'block';
-                                btnLoader.style.display = 'none';
-                                submitBtn.disabled = false;
-                                formSuccess.style.display = 'none';
-                                
-                                // Очистка полей ввода (кроме случаев с "запомнить меня")
-                                if (!rememberMeCheckbox.checked) {
-                                    usernameInput.value = '';
-                                    passwordInput.value = '';
-                                }
-                            }, 2000);
-                        } else {
-                            // Ошибка входа
-                            throw new Error('Неверное имя пользователя или пароль');
-                        }
-                    } catch (error) {
-                        // Обработка ошибки
-                        formError.style.display = 'flex';
-                        document.getElementById('formErrorText').textContent = error.message;
-                        
-                        // Восстанавливаем кнопку
-                        btnText.style.display = 'block';
-                        btnLoader.style.display = 'none';
-                        submitBtn.disabled = false;
+                // Показываем сообщение об успехе на 3 секунды
+                setTimeout(() => {
+                    alert(`Добро пожаловать, ${data.user.name}! Токен получен и сохранен.`);
+                    
+                    // Сброс формы
+                    btnText.style.display = 'block';
+                    btnLoader.style.display = 'none';
+                    submitBtn.disabled = false;
+                    formSuccess.style.display = 'none';
+                    
+                    // Очистка полей ввода (кроме случаев с "запомнить меня")
+                    if (!rememberMeCheckbox.checked) {
+                        usernameInput.value = '';
+                        passwordInput.value = '';
                     }
-                }, 1500); // Имитация сетевой задержки
-            });
+                }, 2000);
+            } else {
+                throw new Error(data.message || 'Ошибка входа');
+            }
+        } catch (error) {
+            // Обработка ошибки
+            formError.style.display = 'flex';
+            document.getElementById('formErrorText').textContent = error.message;
             
-            // Очистка ошибок при вводе
-            usernameInput.addEventListener('input', function() {
-                usernameError.style.display = 'none';
-                formError.style.display = 'none';
-            });
-            
-            passwordInput.addEventListener('input', function() {
-                passwordError.style.display = 'none';
-                formError.style.display = 'none';
-            });
-            
-            // Восстановление пароля (заглушка)
-            document.querySelector('.forgot-password').addEventListener('click', function(e) {
-                e.preventDefault();
-                alert('Функция восстановления пароля будет реализована на этапе 7: Уведомления');
-            });
-        });
-    </script>
+            // Восстанавливаем кнопку
+            btnText.style.display = 'block';
+            btnLoader.style.display = 'none';
+            submitBtn.disabled = false;
+        }
+    });
+    
+    // Очистка ошибок при вводе
+    usernameInput.addEventListener('input', function() {
+        usernameError.style.display = 'none';
+        formError.style.display = 'none';
+    });
+    
+    passwordInput.addEventListener('input', function() {
+        passwordError.style.display = 'none';
+        formError.style.display = 'none';
+    });
+    
+    // Восстановление пароля (заглушка)
+    document.querySelector('.forgot-password').addEventListener('click', function(e) {
+        e.preventDefault();
+        alert('Функция восстановления пароля будет реализована позже');
+    });
+});
+
+// Функция для показа сообщений (опционально, можно удалить)
+function showMessage(text, type) {
+    const messageDiv = document.createElement('div');
+    messageDiv.textContent = text;
+    messageDiv.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 20px;
+        border-radius: 5px;
+        color: white;
+        font-weight: bold;
+        z-index: 1000;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        animation: slideIn 0.3s ease;
+        background-color: ${type === 'success' ? '#4CAF50' : '#f44336'};
+    `;
+    
+    document.body.appendChild(messageDiv);
+    
+    setTimeout(() => {
+        messageDiv.remove();
+    }, 5000);
+}
+</script>
+    
 </body>
 </html>

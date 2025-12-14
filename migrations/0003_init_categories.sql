@@ -7,9 +7,9 @@ CREATE TABLE categories (
 );
 
 INSERT INTO categories (name, priority) VALUES
-    ('general', 1),
-    ('important', 2),
-    ('critical', 3);
+    ('low', 1),
+    ('medium', 2),
+    ('hight', 3);
 
 -- +goose Down
 DROP TABLE categories;
