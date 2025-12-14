@@ -21,25 +21,26 @@ type App struct {
 }
 
 func New(cfg *config.Config) (*App, error) {
-	// Инициализация логгера (используем ваш существующий логгер)
-	logger.Init() // Инициализируем глобальный логгер
 
-	// Инициализация базы данных
+	// Init global logger
+	logger.Init("" + time.Now().Format("01_02_2006") + ".log")
+
+	// Init Postgres
 	pool, err := db.NewPostgres(cfg.Postgres)
 	if err != nil {
 		logger.Error("failed to initialize postgres", err)
 		return nil, fmt.Errorf("init postgres: %w", err)
 	}
 
-	// Запуск миграций
+	// Init migraations
 	if err := db.RunMigrations(cfg.Postgres, "./migrations"); err != nil {
 		logger.Error("failed to run migrations", err)
 		return nil, fmt.Errorf("run migrations: %w", err)
 	}
 
-	// Инициализация модулей
+	// Init modules
 
-	// User модуль
+	// User module
 	userRepo := repository.NewUserRepository(pool)
 	userService := service.NewUserService(userRepo)
 	userHandler := handlers.NewUserHandler(userService)
@@ -49,13 +50,7 @@ func New(cfg *config.Config) (*App, error) {
 	// Создаем роутер с модулями
 	router := server.NewRouter(userHandler)
 
-	// Добавляем статические маршруты и middleware
-	router.Get("/start", func(w http.ResponseWriter, r *http.Request) {
-		s := fmt.Sprintf("Сервер успешно запущен, текущее время %s", time.Now().Format(time.DateTime))
-		w.Write([]byte(s))
-	})
-
-	// Server
+	// Init server
 	addr := cfg.Server.Host + ":" + strconv.Itoa(cfg.Server.Port)
 	server := &http.Server{
 		Addr:    addr,
