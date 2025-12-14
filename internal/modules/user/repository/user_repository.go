@@ -108,14 +108,26 @@ func (r *userRepository) CreateUser(ctx context.Context, user *domain.User) erro
 
 func (r *userRepository) UpdateUser(ctx context.Context, user *domain.User) error {
 	query := `
-		UPDATE users 
-		SET email = $1, password = $2, name = $3, role_id = $4, updated_at = NOW()
-		WHERE id = $5
-		RETURNING updated_at
-	`
+        UPDATE users 
+        SET 
+            email = COALESCE(NULLIF($1, ''), email),
+            password = COALESCE(NULLIF($2, ''), password),
+            name = COALESCE(NULLIF($3, ''), name),
+            role_id = CASE 
+                WHEN $4 > 0 THEN $4 
+                ELSE role_id 
+            END,
+            updated_at = NOW()
+        WHERE id = $5
+        RETURNING updated_at
+    `
 
 	return r.pool.QueryRow(ctx, query,
-		user.Email, user.Password, user.Name, user.RoleID, user.ID,
+		user.Email,
+		user.Password,
+		user.Name,
+		user.RoleID, // если RoleID = 0, SQL возьмет старое значение
+		user.ID,
 	).Scan(&user.UpdatedAt)
 }
 
