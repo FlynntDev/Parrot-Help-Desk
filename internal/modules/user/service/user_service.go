@@ -66,30 +66,48 @@ func (s *UserService) GetUserByEmail(ctx context.Context, email string) (*domain
 }
 
 // UpdateUser обновляет пользователя
-func (s *UserService) UpdateUser(ctx context.Context, id int, req domain.UpdateUserRequest) (*domain.User, error) {
+func (s *UserService) UpdateUser(
+	ctx context.Context,
+	id int,
+	req domain.UpdateUserRequest,
+) (*domain.User, error) {
+
 	existing, err := s.userRepo.GetUserByID(ctx, id)
 	if err != nil {
 		return nil, ErrUserNotFound
 	}
 
 	user := &domain.User{
-		ID:        id,
-		Email:     req.Email,
-		Name:      req.Name,
-		RoleID:    req.RoleID,
+		ID:        existing.ID,
+		Email:     existing.Email,
+		Password:  existing.Password,
+		Name:      existing.Name,
+		RoleID:    existing.RoleID,
 		CreatedAt: existing.CreatedAt,
 		UpdatedAt: time.Now(),
 	}
 
-	// Если пароль обновляется, хешируем его
-	if req.Password != "" {
-		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if req.Email != nil {
+		user.Email = *req.Email
+	}
+
+	if req.Name != nil {
+		user.Name = *req.Name
+	}
+
+	if req.RoleID != nil {
+		user.RoleID = *req.RoleID
+	}
+
+	if req.Password != nil {
+		hashed, err := bcrypt.GenerateFromPassword(
+			[]byte(*req.Password),
+			bcrypt.DefaultCost,
+		)
 		if err != nil {
 			return nil, err
 		}
-		user.Password = string(hashedPassword)
-	} else {
-		user.Password = existing.Password
+		user.Password = string(hashed)
 	}
 
 	if err := s.userRepo.UpdateUser(ctx, user); err != nil {
