@@ -25,7 +25,7 @@ func (h *UserHandler) RegisterRoutes(r chi.Router) {
 		r.Post("/", h.CreateUser)
 		r.Route("/{id}", func(r chi.Router) {
 			r.Get("/", h.GetUser)
-			r.Put("/", h.UpdateUser)
+			r.Patch("/", h.UpdateUser)
 			r.Delete("/", h.DeleteUser)
 		})
 	})
@@ -78,8 +78,7 @@ func (h *UserHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
-	idStr := chi.URLParam(r, "id")
-	id, err := strconv.Atoi(idStr)
+	id, err := strconv.Atoi(chi.URLParam(r, "id"))
 	if err != nil {
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
 		return
@@ -91,8 +90,6 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: Добавить валидацию
-
 	user, err := h.userService.UpdateUser(r.Context(), id, req)
 	if err != nil {
 		if err == service.ErrUserNotFound {
@@ -103,7 +100,7 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(user)
 }
 

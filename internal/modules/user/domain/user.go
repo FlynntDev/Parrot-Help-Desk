@@ -27,10 +27,10 @@ type CreateUserRequest struct {
 }
 
 type UpdateUserRequest struct {
-	Email    string `json:"email" validate:"email"`
-	Password string `json:"password" validate:"min=6"`
-	Name     string `json:"name" validate:"min=2"`
-	RoleID   int    `json:"role_id" validate:"min=1"`
+	Email    *string `json:"email" validate:"omitempty,email"`
+	Password *string `json:"password" validate:"omitempty,min=6"`
+	Name     *string `json:"name" validate:"omitempty,min=2"`
+	RoleID   *int    `json:"role_id" validate:"omitempty,min=1"`
 }
 
 type LoginRequest struct {
