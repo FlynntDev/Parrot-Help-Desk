@@ -11,10 +11,13 @@ import (
 
 	// auth
 	authHandlers "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/handler"
+	authMiddleware "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/middleware"
 	authService "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/service"
 
 	// user
+	userHandlers "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/handlers"
 	userRepository "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/repository"
+	userService "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/service"
 
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/server"
 	"github.com/FlynntDev/Parrot-Help-Desk/pkg/logger"
@@ -42,24 +45,29 @@ func New(cfg *config.Config) (*App, error) {
 	// ---------- Repositories ----------
 	userRepo := userRepository.NewUserRepository(pool)
 
-	// ---------- Auth module ----------
+	// ---------- Services ----------
+	userSvc := userService.NewUserService(userRepo)
 	authSvc := authService.NewAuthService(
 		userRepo,
 		cfg.Auth.JWTSecret,
 		cfg.Auth.AccessExpire,
 	)
 
+	// ---------- Handlers ----------
 	authHandler := authHandlers.NewAuthHandler(authSvc)
+	userHandler := userHandlers.NewUserHandler(userSvc)
 
 	// ---------- Router ----------
 	router := server.NewRouter(
-		server.RouterConfig{},
-		authHandler, // 👈 ЕДИНСТВЕННЫЙ публичный модуль
+		server.RouterConfig{
+			AuthMiddleware: authMiddleware.JWT(cfg.Auth.JWTSecret),
+		},
+		authHandler, // public
+		userHandler, // protected
 	)
 
 	// ---------- HTTP Server ----------
 	addr := cfg.Server.Host + ":" + strconv.Itoa(cfg.Server.Port)
-
 	httpServer := server.New(addr, router)
 
 	return &App{
