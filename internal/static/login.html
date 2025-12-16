@@ -478,7 +478,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Автозаполнение демо-данных
     usernameInput.value = 'admin@helpdesk.local';
-    passwordInput.value = 'admin123';
+    passwordInput.value = '123456';
     
     // Переключение видимости пароля
     togglePasswordBtn.addEventListener('click', function() {
@@ -527,72 +527,143 @@ document.addEventListener('DOMContentLoaded', function() {
         formError.style.display = 'none';
         formSuccess.style.display = 'none';
         
-        try {
-            // Отправляем запрос к нашему API
-            const response = await fetch('/api/v1/auth/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    email: usernameInput.value,  // отправляем как email
-                    password: passwordInput.value
-                })
-            });
-            
-            const data = await response.json();
-            
-            if (response.ok) {
-                // Успешный вход
-                formSuccess.style.display = 'flex';
-                
-                // Сохраняем данные пользователя в localStorage
-                localStorage.setItem('parrotHelpDeskUser', JSON.stringify({
-                    username: data.user.email,
-                    role: data.user.role,
-                    token: data.token
-                }));
-                
-                // Сохраняем учетные данные, если выбрано "Запомнить меня"
-                if (rememberMeCheckbox.checked) {
-                    localStorage.setItem('parrotHelpDeskCredentials', JSON.stringify({
-                        username: usernameInput.value,
-                        password: passwordInput.value,
-                        rememberMe: true
-                    }));
-                } else {
-                    localStorage.removeItem('parrotHelpDeskCredentials');
-                }
-                
-                // Показываем сообщение об успехе на 3 секунды
-                setTimeout(() => {
-                    alert(`Добро пожаловать, ${data.user.name}! Токен получен и сохранен.`);
-                    
-                    // Сброс формы
-                    btnText.style.display = 'block';
-                    btnLoader.style.display = 'none';
-                    submitBtn.disabled = false;
-                    formSuccess.style.display = 'none';
-                    
-                    // Очистка полей ввода (кроме случаев с "запомнить меня")
-                    if (!rememberMeCheckbox.checked) {
-                        usernameInput.value = '';
-                        passwordInput.value = '';
-                    }
-                }, 2000);
-            } else {
-                throw new Error(data.message || 'Ошибка входа');
-            }
-        } catch (error) {
-            // Обработка ошибки
-            formError.style.display = 'flex';
-            document.getElementById('formErrorText').textContent = error.message;
-            
-            // Восстанавливаем кнопку
-            btnText.style.display = 'block';
-            btnLoader.style.display = 'none';
-            submitBtn.disabled = false;
+// Замените блок try-catch в обработчике submit на этот улучшенный вариант:
+
+try {
+    // Отправляем запрос к нашему API
+    const response = await fetch('/auth/login', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            email: usernameInput.value,  // отправляем как email
+            password: passwordInput.value
+        })
+    });
+    
+    console.log('Response status:', response.status);
+    
+    // Пробуем получить ответ как JSON
+    let data;
+    try {
+        data = await response.json();
+        console.log('Response data:', data);
+    } catch (jsonError) {
+        console.error('Failed to parse JSON:', jsonError);
+        throw new Error('неверная комбинация имени пользователя и пароля');
+    }
+    
+    if (response.ok) {
+        // Успешный вход - проверяем структуру ответа
+        formSuccess.style.display = 'flex';
+        
+        // Определяем, где находится токен в ответе
+        // Проверяем несколько возможных форматов
+        let authToken = null;
+        let userData = null;
+        
+        if (data.token) {
+            authToken = data.token;
+        } else if (data.access_token) {
+            authToken = data.access_token;
+        } else if (data.accessToken) {
+            authToken = data.accessToken;
+        } else if (data.auth_token) {
+            authToken = data.auth_token;
         }
+        
+        // Получаем данные пользователя
+        if (data.user) {
+            userData = data.user;
+        } else if (data.data) {
+            userData = data.data;
+        } else {
+            userData = data; // весь ответ - данные пользователя
+        }
+        
+        if (!authToken) {
+            console.warn('Токен не найден в ответе:', data);
+            throw new Error('Токен авторизации не получен от сервера');
+        }
+        
+        console.log('Получен токен:', authToken.substring(0, 20) + '...');
+        console.log('Данные пользователя:', userData);
+        
+        // Сохраняем данные пользователя в localStorage
+        localStorage.setItem('parrotHelpDeskUser', JSON.stringify({
+            username: userData?.email || userData?.username || usernameInput.value,
+            role: userData?.role || 'user',
+            token: authToken,
+            ...(userData?.id && { id: userData.id }),
+            ...(userData?.name && { name: userData.name }),
+            ...(userData?.createdAt && { createdAt: userData.createdAt })
+        }));
+        
+        // Также сохраняем токен отдельно для удобства
+        localStorage.setItem('parrotHelpDeskToken', authToken);
+        
+        // Сохраняем учетные данные, если выбрано "Запомнить меня"
+        if (rememberMeCheckbox.checked) {
+            localStorage.setItem('parrotHelpDeskCredentials', JSON.stringify({
+                username: usernameInput.value,
+                rememberMe: true
+                // Не храните пароль в localStorage в реальных проектах!
+            }));
+        } else {
+            localStorage.removeItem('parrotHelpDeskCredentials');
+        }
+        
+        // Проверяем, что токен сохранен
+        const savedToken = localStorage.getItem('parrotHelpDeskToken');
+        const savedUser = localStorage.getItem('parrotHelpDeskUser');
+        
+        console.log('Токен сохранен в localStorage:', savedToken ? 'Да' : 'Нет');
+        console.log('Пользователь сохранен в localStorage:', savedUser ? 'Да' : 'Нет');
+        
+        if (savedToken) {
+            // Показываем сообщение об успехе на 3 секунды
+            setTimeout(() => {
+                const userName = userData?.name || userData?.username || usernameInput.value.split('@')[0];
+                alert(`Добро пожаловать, ${userName}! Токен успешно сохранен.`);
+                
+                // Сброс формы
+                btnText.style.display = 'block';
+                btnLoader.style.display = 'none';
+                submitBtn.disabled = false;
+                formSuccess.style.display = 'none';
+                
+                // Перенаправление на главную страницу
+                window.location.href = '/'; // или на другую страницу
+                
+                // Очистка полей ввода (кроме случаев с "запомнить меня")
+                if (!rememberMeCheckbox.checked) {
+                    usernameInput.value = '';
+                    passwordInput.value = '';
+                }
+            }, 2000);
+        } else {
+            throw new Error('Не удалось сохранить токен в браузере');
+        }
+    } else {
+        // Получаем сообщение об ошибке от сервера
+        const errorMessage = data.message || 
+                            data.error || 
+                            data.detail || 
+                            'Неизвестная ошибка сервера';
+        throw new Error(errorMessage);
+    }
+} catch (error) {
+    // Обработка ошибки
+    console.error('Ошибка входа:', error);
+    formError.style.display = 'flex';
+    document.getElementById('formErrorText').textContent = error.message;
+    
+    // Восстанавливаем кнопку
+    btnText.style.display = 'block';
+    btnLoader.style.display = 'none';
+    submitBtn.disabled = false;
+}
     });
     
     // Очистка ошибок при вводе
