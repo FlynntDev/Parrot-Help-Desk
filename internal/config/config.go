@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/FlynntDev/Parrot-Help-Desk/pkg/logger"
-
 	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
 )
@@ -22,8 +21,6 @@ type Config struct {
 	Server   ServerConfig
 	Postgres PostgresConfig
 	Logger   LoggerConfig
-	Cron     CronConfig
-	Audit    AuditConfig
 	Auth     AuthConfig
 }
 
@@ -48,24 +45,14 @@ type LoggerConfig struct {
 	Output string `mapstructure:"output"`
 }
 
-type CronConfig struct {
-	Schedule string `mapstructure:"schedule"`
-	Timezone string `mapstructure:"timezone"`
-}
-
-type AuditConfig struct {
-	Enabled       bool `mapstructure:"enabled"`
-	RetentionDays int  `mapstructure:"retention_days"`
-}
-
 type AuthConfig struct {
-	JWTSecret     string        `mapstructure:"jwt_secret"`
-	AccessExpire  time.Duration `mapstructure:"access_expire_min"`
-	RefreshExpire time.Duration `mapstructure:"refresh_expire_hour"`
-}
+	JWTSecret         string `mapstructure:"jwt_secret"`
+	AccessExpireMin   int    `mapstructure:"access_expire_min"`
+	RefreshExpireHour int    `mapstructure:"refresh_expire_hour"`
 
-type MemcacheConfig struct {
-	Addr string `mapstructure:"addr"`
+	// вычисляемые значения
+	AccessExpire  time.Duration `mapstructure:"-"`
+	RefreshExpire time.Duration `mapstructure:"-"`
 }
 
 func LoadConfig() (*Config, error) {
@@ -76,7 +63,7 @@ func LoadConfig() (*Config, error) {
 
 	if env == envLocal {
 		if err := godotenv.Load(".env.local"); err != nil {
-			logger.Warn("Не удалось загрузить .env.local, продолжаем с окружением", err)
+			logger.Warn("failed to load .env.local", err)
 		}
 	}
 
@@ -85,27 +72,31 @@ func LoadConfig() (*Config, error) {
 		cfgName = "config.prod"
 	}
 
-	readConfig, err := os.ReadFile(defaultPath + "/" + cfgName + ".yaml") // прочитали конфиг из файла в []byte
+	rawCfg, err := os.ReadFile(defaultPath + "/" + cfgName + ".yaml")
 	if err != nil {
 		return nil, fmt.Errorf("cannot read config file: %w", err)
 	}
 
-	envConfig := os.ExpandEnv(string(readConfig)) // подставили значния переменных окружения на место плейсхолдеров
+	envConfig := os.ExpandEnv(string(rawCfg))
 
-	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_")) // на случай если в конфиге не указаны плейсхолдеры переменная будет запрошена в окружении в таком фотмате AUTH.JWT_SECRET
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	viper.AutomaticEnv()
 	viper.SetConfigType("yaml")
 
-	if err := viper.ReadConfig(strings.NewReader(envConfig)); err != nil { // аргументом приходит строка с подставленными перемыенными окружения
-		return nil, fmt.Errorf("error reading config file: %w", err)
+	if err := viper.ReadConfig(strings.NewReader(envConfig)); err != nil {
+		return nil, fmt.Errorf("error reading config: %w", err)
 	}
 
-	var config Config
-	if err := viper.Unmarshal(&config); err != nil {
+	var cfg Config
+	if err := viper.Unmarshal(&cfg); err != nil {
 		return nil, fmt.Errorf("error unmarshaling config: %w", err)
 	}
 
-	return &config, nil
+	// post-processing
+	cfg.Auth.AccessExpire = time.Duration(cfg.Auth.AccessExpireMin) * time.Minute
+	cfg.Auth.RefreshExpire = time.Duration(cfg.Auth.RefreshExpireHour) * time.Hour
+
+	return &cfg, nil
 }
 
 func (c *Config) ValidateConfig() error {
@@ -115,31 +106,23 @@ func (c *Config) ValidateConfig() error {
 	if c.Server.Host == "" {
 		return fmt.Errorf("server host not specified")
 	}
+
 	if c.Postgres.Host == "" || c.Postgres.DBName == "" {
-		return fmt.Errorf("required PostgreSQL parameters not specified")
-	}
-	if c.Postgres.Port <= 0 || c.Postgres.Port > 65535 {
-		return fmt.Errorf("invalid PostgreSQL port: %d", c.Postgres.Port)
-	}
-	if c.Postgres.User == "" || c.Postgres.Password == "" {
-		return fmt.Errorf("postgreSQL username or password not specified")
+		return fmt.Errorf("postgres config incomplete")
 	}
 
-	if c.Logger.Level == "" || c.Logger.Format == "" || c.Logger.Output == "" {
-		return fmt.Errorf("logging parameters not specified")
-	}
-	if c.Cron.Schedule == "" || c.Cron.Timezone == "" {
-		return fmt.Errorf("cron parameters not specified")
-	}
-	if c.Audit.RetentionDays <= 0 {
-		return fmt.Errorf("invalid audit retention days: %d", c.Audit.RetentionDays)
-	}
 	if c.Auth.JWTSecret == "" {
 		return fmt.Errorf("JWT secret not specified")
 	}
-	if c.Auth.AccessExpire == 0 || c.Auth.RefreshExpire == 0 {
-		return fmt.Errorf("Time durations for tokensnot specified")
-	}
 
+	if c.Auth.AccessExpire <= 0 || c.Auth.RefreshExpire <= 0 {
+		return fmt.Errorf("invalid auth token durations")
+	}
+	if c.Auth.AccessExpireMin <= 0 {
+		return fmt.Errorf("access_expire_min must be > 0")
+	}
+	if c.Auth.RefreshExpireHour <= 0 {
+		return fmt.Errorf("refresh_expire_hour must be > 0")
+	}
 	return nil
 }

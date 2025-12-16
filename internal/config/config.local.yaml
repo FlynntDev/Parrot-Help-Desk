@@ -26,8 +26,8 @@ audit:
 
 auth: 
   jwt_secret: ${AUTH_JWT_SECRET}
-  access_expire_min: "30m"
-  refresh_expire_hour: "240h"
+  access_expire_min: 30
+  refresh_expire_hour: 240
 
 memcache:
   addr: "127.0.0.1:11211" # Использовать "memcached:11211", если приложение запускается внутри Docker-контейнера. И "127.0.0.1:11211" если запускается локально.
