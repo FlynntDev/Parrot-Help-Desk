@@ -19,7 +19,7 @@ func NewUserHandler(userService *service.UserService) *UserHandler {
 }
 
 // Реализуем RouteRegistrar
-func (h *UserHandler) RegisterRoutes(r chi.Router) {
+func (h *UserHandler) RegisterProtectedRoutes(r chi.Router) {
 	r.Route("/users", func(r chi.Router) {
 		r.Get("/", h.GetUsers)
 		r.Post("/", h.CreateUser)

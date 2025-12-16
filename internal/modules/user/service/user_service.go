@@ -99,17 +99,6 @@ func (s *UserService) UpdateUser(
 		user.RoleID = *req.RoleID
 	}
 
-	if req.Password != nil {
-		hashed, err := bcrypt.GenerateFromPassword(
-			[]byte(*req.Password),
-			bcrypt.DefaultCost,
-		)
-		if err != nil {
-			return nil, err
-		}
-		user.Password = string(hashed)
-	}
-
 	if err := s.userRepo.UpdateUser(ctx, user); err != nil {
 		return nil, err
 	}
@@ -130,18 +119,4 @@ func (s *UserService) GetUsers(ctx context.Context, limit, offset int) ([]domain
 // CountUsers возвращает общее количество пользователей
 func (s *UserService) CountUsers(ctx context.Context) (int, error) {
 	return s.userRepo.CountUsers(ctx)
-}
-
-// ValidateCredentials проверяет учетные данные пользователя
-func (s *UserService) ValidateCredentials(ctx context.Context, email, password string) (*domain.UserWithRole, error) {
-	user, err := s.userRepo.GetUserByEmail(ctx, email)
-	if err != nil {
-		return nil, ErrUserNotFound
-	}
-
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
-		return nil, ErrInvalidPassword
-	}
-
-	return user, nil
 }

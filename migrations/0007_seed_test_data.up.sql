@@ -2,13 +2,14 @@
 -- Заполнение таблиц тестовыми данными
 
 -- 1. Заполняем пользователей (пароль для всех: 123456 - bcrypt hash)
+-- Примечание: у всех пользователей для теста пароль одинаковый: 123456 имеет захешированный вид 
 INSERT INTO users (email, password, name, role_id) VALUES
-('admin@helpdesk.local', '$2a$10$N9qo8uLOickgx2ZMRZoMye3Z6c2l4yH7W4Mp3Yb6B5t6V5V1vYbXa', 'Администратор Системы', (SELECT id FROM roles WHERE name = 'admin')),
-('agent1@helpdesk.local', '$2a$10$N9qo8uLOickgx2ZMRZoMye3Z6c2l4yH7W4Mp3Yb6B5t6V5V1vYbXa', 'Агент Поддержки 1', (SELECT id FROM roles WHERE name = 'support')),
-('agent2@helpdesk.local', '$2a$10$N9qo8uLOickgx2ZMRZoMye3Z6c2l4yH7W4Mp3Yb6B5t6V5V1vYbXa', 'Агент Поддержки 2', (SELECT id FROM roles WHERE name = 'support')),
-('user1@helpdesk.local', '$2a$10$N9qo8uLOickgx2ZMRZoMye3Z6c2l4yH7W4Mp3Yb6B5t6V5V1vYbXa', 'Иван Петров', (SELECT id FROM roles WHERE name = 'user')),
-('user2@helpdesk.local', '$2a$10$N9qo8uLOickgx2ZMRZoMye3Z6c2l4yH7W4Mp3Yb6B5t6V5V1vYbXa', 'Мария Сидорова', (SELECT id FROM roles WHERE name = 'user')),
-('user3@helpdesk.local', '$2a$10$N9qo8uLOickgx2ZMRZoMye3Z6c2l4yH7W4Mp3Yb6B5t6V5V1vYbXa', 'Алексей Иванов', (SELECT id FROM roles WHERE name = 'user'))
+('admin@helpdesk.local', '$2a$12$dRDUZH/egsKnQrKsVjMBquGu7jmUcdi2YqxI3xkrV7RbOhxRNZee6', 'Администратор Системы', (SELECT id FROM roles WHERE name = 'admin')),
+('agent1@helpdesk.local', '$2a$12$dRDUZH/egsKnQrKsVjMBquGu7jmUcdi2YqxI3xkrV7RbOhxRNZee6', 'Агент Поддержки 1', (SELECT id FROM roles WHERE name = 'support')),
+('agent2@helpdesk.local', '$2a$12$dRDUZH/egsKnQrKsVjMBquGu7jmUcdi2YqxI3xkrV7RbOhxRNZee6', 'Агент Поддержки 2', (SELECT id FROM roles WHERE name = 'support')),
+('user1@helpdesk.local', '$2a$12$dRDUZH/egsKnQrKsVjMBquGu7jmUcdi2YqxI3xkrV7RbOhxRNZee6', 'Иван Петров', (SELECT id FROM roles WHERE name = 'user')),
+('user2@helpdesk.local', '$2a$12$dRDUZH/egsKnQrKsVjMBquGu7jmUcdi2YqxI3xkrV7RbOhxRNZee6', 'Мария Сидорова', (SELECT id FROM roles WHERE name = 'user')),
+('user3@helpdesk.local', '$2a$12$dRDUZH/egsKnQrKsVjMBquGu7jmUcdi2YqxI3xkrV7RbOhxRNZee6', 'Алексей Иванов', (SELECT id FROM roles WHERE name = 'user'))
 RETURNING id, email;
 
 -- 2. Заполняем тикеты

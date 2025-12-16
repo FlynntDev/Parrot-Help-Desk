@@ -3,71 +3,76 @@ package app
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/config"
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/db"
-	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/handlers"
-	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/repository"
-	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/service"
+
+	// auth
+	authHandlers "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/handler"
+	authService "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/service"
+
+	// user
+	userRepository "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/repository"
+
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/server"
 	"github.com/FlynntDev/Parrot-Help-Desk/pkg/logger"
 )
 
 type App struct {
-	server *http.Server
+	server *server.Server
 }
 
 func New(cfg *config.Config) (*App, error) {
 
-	// Init global logger
-	logger.Init("" + time.Now().Format("01_02_2006") + ".log")
+	// ---------- Logger ----------
+	logger.Init(time.Now().Format("01_02_2006") + ".log")
 
-	// Init Postgres
+	// ---------- Database ----------
 	pool, err := db.NewPostgres(cfg.Postgres)
 	if err != nil {
-		logger.Error("failed to initialize postgres", err)
 		return nil, fmt.Errorf("init postgres: %w", err)
 	}
 
-	// Init migraations
 	if err := db.RunMigrations(cfg.Postgres, "./migrations"); err != nil {
-		logger.Error("failed to run migrations", err)
 		return nil, fmt.Errorf("run migrations: %w", err)
 	}
 
-	// Init modules
+	// ---------- Repositories ----------
+	userRepo := userRepository.NewUserRepository(pool)
 
-	// User module
-	userRepo := repository.NewUserRepository(pool)
-	userService := service.NewUserService(userRepo)
-	userHandler := handlers.NewUserHandler(userService)
+	// ---------- Auth module ----------
+	authSvc := authService.NewAuthService(
+		userRepo,
+		cfg.Auth.JWTSecret,
+		cfg.Auth.AccessExpire,
+	)
 
-	// TODO: Добавить другие модули (ticket, auth и т.д.)
+	authHandler := authHandlers.NewAuthHandler(authSvc)
 
-	// Создаем роутер с модулями
-	router := server.NewRouter(userHandler)
+	// ---------- Router ----------
+	router := server.NewRouter(
+		server.RouterConfig{},
+		authHandler, // 👈 ЕДИНСТВЕННЫЙ публичный модуль
+	)
 
-	// Init server
+	// ---------- HTTP Server ----------
 	addr := cfg.Server.Host + ":" + strconv.Itoa(cfg.Server.Port)
-	server := &http.Server{
-		Addr:    addr,
-		Handler: router,
-	}
+
+	httpServer := server.New(addr, router)
 
 	return &App{
-		server: server,
+		server: httpServer,
 	}, nil
 }
 
 func (a *App) Run() error {
-	logger.Info("starting server", "addr", a.server.Addr)
-	return a.server.ListenAndServe()
+	logger.Info("starting server")
+	return a.server.Start()
 }
 
 func (a *App) Stop(ctx context.Context) error {
 	logger.Info("shutting down server")
-	return a.server.Shutdown(ctx)
+	return a.server.Stop(ctx)
 }
