@@ -1,21 +1,14 @@
+// internal/modules/auth/middleware/jwt.go
 package middleware
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
+	authdomain "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/domain"
 	"github.com/golang-jwt/jwt/v4"
 )
 
-type contextKey string
-
-const (
-	UserIDKey contextKey = "user_id"
-	RoleKey   contextKey = "role"
-)
-
-// JWT — middleware для проверки JWT токена
 func JWT(secret string) func(http.Handler) http.Handler {
 	secretBytes := []byte(secret)
 
@@ -66,10 +59,12 @@ func JWT(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			// кладём данные в context
-			ctx := context.WithValue(r.Context(), UserIDKey, int(userID))
-			ctx = context.WithValue(ctx, RoleKey, role)
+			userCtx := &authdomain.UserContext{
+				ID:   int(userID),
+				Role: role,
+			}
 
+			ctx := WithUser(r.Context(), userCtx)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
