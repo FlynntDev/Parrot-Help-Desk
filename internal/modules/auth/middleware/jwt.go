@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	authdomain "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/domain"
+	authDomain "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/domain"
 	"github.com/golang-jwt/jwt/v4"
 )
 
@@ -59,7 +59,7 @@ func JWT(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			userCtx := &authdomain.UserContext{
+			userCtx := &authDomain.UserContext{
 				ID:   int(userID),
 				Role: role,
 			}
