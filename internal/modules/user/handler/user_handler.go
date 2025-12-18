@@ -1,10 +1,12 @@
-package handlers
+package handler
 
 import (
 	"encoding/json"
 	"net/http"
 	"strconv"
 
+	authDomain "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/domain"
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/middleware"
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/domain"
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/service"
 	"github.com/go-chi/chi/v5"
@@ -21,8 +23,10 @@ func NewUserHandler(userService *service.UserService) *UserHandler {
 // Реализуем RouteRegistrar
 func (h *UserHandler) RegisterProtectedRoutes(r chi.Router) {
 	r.Route("/users", func(r chi.Router) {
+		r.Use(middleware.RequireRole(authDomain.RoleAdmin))
 		r.Get("/", h.GetUsers)
 		r.Post("/", h.CreateUser)
+
 		r.Route("/{id}", func(r chi.Router) {
 			r.Get("/", h.GetUser)
 			r.Patch("/", h.UpdateUser)

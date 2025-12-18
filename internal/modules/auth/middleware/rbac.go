@@ -1,4 +1,3 @@
-// internal/modules/auth/middleware/rbac.go
 package middleware
 
 import (

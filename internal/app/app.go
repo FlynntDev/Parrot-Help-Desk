@@ -15,7 +15,7 @@ import (
 	authService "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/service"
 
 	// user
-	userHandlers "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/handlers"
+	userHandler "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/handler"
 	userRepository "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/repository"
 	userService "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/service"
 
@@ -33,7 +33,7 @@ type App struct {
 func New(cfg *config.Config) (*App, error) {
 
 	// ---------- Logger ----------
-	logger.Init(time.Now().Format("01_02_2006") + ".log")
+	logger.Init(time.Now().Format("02_01_2006") + ".log")
 
 	// ---------- Database ----------
 	pool, err := db.NewPostgres(cfg.Postgres)
@@ -58,7 +58,7 @@ func New(cfg *config.Config) (*App, error) {
 
 	// ---------- Handlers ----------
 	authHandler := authHandlers.NewAuthHandler(authSvc)
-	userHandler := userHandlers.NewUserHandler(userSvc)
+	userHandler := userHandler.NewUserHandler(userSvc)
 	static := staticHandler.New()
 
 	// ---------- Router ----------
