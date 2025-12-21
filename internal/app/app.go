@@ -54,6 +54,7 @@ func New(cfg *config.Config) (*App, error) {
 		userRepo,
 		cfg.Auth.JWTSecret,
 		cfg.Auth.AccessExpire,
+		cfg.Auth.RefreshExpire,
 	)
 
 	// ---------- Handlers ----------
