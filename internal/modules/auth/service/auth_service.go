@@ -83,6 +83,57 @@ func (s *AuthService) Login(
 	}, nil
 }
 
+func (s *AuthService) Refresh(
+	ctx context.Context,
+	refreshToken string,
+) (*authDomain.RefreshResponse, error) {
+
+	token, err := jwt.Parse(refreshToken, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, jwt.ErrSignatureInvalid
+		}
+		return s.jwtSecret, nil
+	})
+
+	if err != nil || !token.Valid {
+		return nil, errors.New("invalid refresh token")
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return nil, errors.New("invalid token claims")
+	}
+
+	typ, ok := claims["typ"].(string)
+	if !ok || typ != "refresh" {
+		return nil, errors.New("invalid token type")
+	}
+
+	sub, ok := claims["sub"].(float64)
+	if !ok {
+		return nil, errors.New("invalid subject")
+	}
+	userID := int(sub)
+
+	user, err := s.users.GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, errors.New("user not found")
+	}
+
+	accessToken, accessExp, err := s.generateAccessToken(
+		user.ID,
+		user.RoleName,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &authDomain.RefreshResponse{
+		AccessToken: accessToken,
+		AccessExp:   accessExp,
+	}, nil
+}
+
 func (s *AuthService) generateAccessToken(userID int, role string) (string, time.Time, error) {
 	expiresAt := time.Now().Add(s.accessTTL)
 

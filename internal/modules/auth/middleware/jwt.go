@@ -47,6 +47,12 @@ func JWT(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
+			typ, ok := claims["typ"].(string)
+			if !ok || typ != "access" {
+				http.Error(w, "invalid token type", http.StatusUnauthorized)
+				return
+			}
+
 			userID, ok := claims["sub"].(float64)
 			if !ok {
 				http.Error(w, "invalid user id", http.StatusUnauthorized)
