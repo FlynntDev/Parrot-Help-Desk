@@ -19,3 +19,11 @@ type LoginResponse struct {
 	AccessExp    time.Time `json:"access_expires_at"`
 	RefreshExp   time.Time `json:"refresh_expires_at"`
 }
+type RefreshRequest struct {
+	RefreshToken string `json:"refresh_token" validate:"required"`
+}
+
+type RefreshResponse struct {
+	AccessToken string    `json:"access_token"`
+	AccessExp   time.Time `json:"access_exp"`
+}
