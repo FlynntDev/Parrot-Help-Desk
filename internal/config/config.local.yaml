@@ -25,7 +25,6 @@ audit:
   retention_days: 30
 
 auth: 
-  jwt_secret: ${AUTH_JWT_SECRET}
   access_expire_min: 30
   refresh_expire_hour: 240
 

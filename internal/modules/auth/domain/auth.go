@@ -14,6 +14,8 @@ type LoginRequest struct {
 }
 
 type LoginResponse struct {
-	Token     string    `json:"token"`
-	ExpiresAt time.Time `json:"expires_at"`
+	AccessToken  string    `json:"access_token"`
+	RefreshToken string    `json:"refresh_token"`
+	AccessExp    time.Time `json:"access_expires_at"`
+	RefreshExp   time.Time `json:"refresh_expires_at"`
 }

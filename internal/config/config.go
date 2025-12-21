@@ -46,13 +46,13 @@ type LoggerConfig struct {
 }
 
 type AuthConfig struct {
-	JWTSecret         string `mapstructure:"jwt_secret"`
-	AccessExpireMin   int    `mapstructure:"access_expire_min"`
-	RefreshExpireHour int    `mapstructure:"refresh_expire_hour"`
+	AccessExpireMin   int `mapstructure:"access_expire_min"`
+	RefreshExpireHour int `mapstructure:"refresh_expire_hour"`
 
-	// вычисляемые значения
 	AccessExpire  time.Duration `mapstructure:"-"`
 	RefreshExpire time.Duration `mapstructure:"-"`
+
+	JWTSecret string `mapstructure:"-"`
 }
 
 func LoadConfig() (*Config, error) {
@@ -92,9 +92,19 @@ func LoadConfig() (*Config, error) {
 		return nil, fmt.Errorf("error unmarshaling config: %w", err)
 	}
 
+	jwtSecret := os.Getenv("AUTH_JWT_SECRET")
+	if jwtSecret == "" {
+		return nil, fmt.Errorf("AUTH_JWT_SECRET is required but not set")
+	}
+	cfg.Auth.JWTSecret = jwtSecret
+
 	// post-processing
 	cfg.Auth.AccessExpire = time.Duration(cfg.Auth.AccessExpireMin) * time.Minute
 	cfg.Auth.RefreshExpire = time.Duration(cfg.Auth.RefreshExpireHour) * time.Hour
+
+	if err := cfg.ValidateConfig(); err != nil {
+		return nil, err
+	}
 
 	return &cfg, nil
 }
@@ -115,14 +125,16 @@ func (c *Config) ValidateConfig() error {
 		return fmt.Errorf("JWT secret not specified")
 	}
 
-	if c.Auth.AccessExpire <= 0 || c.Auth.RefreshExpire <= 0 {
-		return fmt.Errorf("invalid auth token durations")
-	}
 	if c.Auth.AccessExpireMin <= 0 {
 		return fmt.Errorf("access_expire_min must be > 0")
 	}
 	if c.Auth.RefreshExpireHour <= 0 {
 		return fmt.Errorf("refresh_expire_hour must be > 0")
 	}
+
+	if c.Auth.AccessExpire <= 0 || c.Auth.RefreshExpire <= 0 {
+		return fmt.Errorf("invalid auth token durations")
+	}
+
 	return nil
 }
