@@ -12,6 +12,7 @@ import (
 	// auth
 	authHandlers "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/handler"
 	authMiddleware "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/middleware"
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/repository"
 	authService "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/service"
 
 	// user
@@ -31,7 +32,6 @@ type App struct {
 }
 
 func New(cfg *config.Config) (*App, error) {
-
 	// ---------- Logger ----------
 	logger.Init(time.Now().Format("02_01_2006") + ".log")
 
@@ -47,11 +47,13 @@ func New(cfg *config.Config) (*App, error) {
 
 	// ---------- Repositories ----------
 	userRepo := userRepository.NewUserRepository(pool)
+	refreshRepo := repository.NewRefreshTokenRepository(pool)
 
 	// ---------- Services ----------
 	userSvc := userService.NewUserService(userRepo)
 	authSvc := authService.NewAuthService(
 		userRepo,
+		refreshRepo,
 		cfg.Auth.JWTSecret,
 		cfg.Auth.AccessExpire,
 		cfg.Auth.RefreshExpire,

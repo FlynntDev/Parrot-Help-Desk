@@ -27,3 +27,6 @@ type RefreshResponse struct {
 	AccessToken string    `json:"access_token"`
 	AccessExp   time.Time `json:"access_exp"`
 }
+type LogoutRequest struct {
+	RefreshToken string `json:"refresh_token" validate:"required"`
+}
