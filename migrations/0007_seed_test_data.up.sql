@@ -14,41 +14,41 @@ RETURNING id, email;
 
 -- 2. Заполняем тикеты
 WITH inserted_tickets AS (
-    INSERT INTO tickets (title, description, created_by, assigned_to, category_id, status_id) VALUES
+    INSERT INTO tickets (title, description, created_by, assigned_to, priority_id, status_id) VALUES
     ('Не работает вход в систему', 'При попытке входа выдает ошибку 500. Проблема возникает с 10:00 утра.', 
       (SELECT id FROM users WHERE email = 'user1@helpdesk.local'),
       (SELECT id FROM users WHERE email = 'agent1@helpdesk.local'),
-      (SELECT id FROM categories WHERE name = 'hight'),
+      (SELECT id FROM priorities WHERE name = 'hight'),
       (SELECT id FROM statuses WHERE name = 'in_progress')),
       
     ('Медленная работа приложения', 'Приложение очень медленно открывает тикеты. Особенно заметно с 14:00 до 18:00.', 
       (SELECT id FROM users WHERE email = 'user2@helpdesk.local'),
       (SELECT id FROM users WHERE email = 'agent1@helpdesk.local'),
-      (SELECT id FROM categories WHERE name = 'medium'),
+      (SELECT id FROM priorities WHERE name = 'medium'),
       (SELECT id FROM statuses WHERE name = 'new')),
       
     ('Проблема с печатью отчетов', 'При попытке распечатать отчет система выдает пустую страницу. Нужно срочно исправить.', 
       (SELECT id FROM users WHERE email = 'user3@helpdesk.local'),
       (SELECT id FROM users WHERE email = 'agent2@helpdesk.local'),
-      (SELECT id FROM categories WHERE name = 'hight'),
+      (SELECT id FROM priorities WHERE name = 'hight'),
       (SELECT id FROM statuses WHERE name = 'waiting')),
       
     ('Добавить новое поле в форму', 'Нужно добавить поле "Приоритет" в форму создания тикета. Это важно для бизнеса.', 
       (SELECT id FROM users WHERE email = 'user1@helpdesk.local'),
       NULL,
-      (SELECT id FROM categories WHERE name = 'low'),
+      (SELECT id FROM priorities WHERE name = 'low'),
       (SELECT id FROM statuses WHERE name = 'new')),
       
     ('Ошибка в мобильной версии', 'На мобильных устройствах кнопка "Отправить" не работает в Safari.', 
       (SELECT id FROM users WHERE email = 'user2@helpdesk.local'),
       (SELECT id FROM users WHERE email = 'agent2@helpdesk.local'),
-      (SELECT id FROM categories WHERE name = 'medium'),
+      (SELECT id FROM priorities WHERE name = 'medium'),
       (SELECT id FROM statuses WHERE name = 'in_progress')),
       
     ('Закрытый тикет для примера', 'Этот тикет уже решен и закрыт. Используется для демонстрации.', 
       (SELECT id FROM users WHERE email = 'user3@helpdesk.local'),
       (SELECT id FROM users WHERE email = 'agent1@helpdesk.local'),
-      (SELECT id FROM categories WHERE name = 'low'),
+      (SELECT id FROM priorities WHERE name = 'low'),
       (SELECT id FROM statuses WHERE name = 'closed'))
     RETURNING id, title
 )
