@@ -104,7 +104,7 @@ func (s *AuthService) Login(
 func (s *AuthService) Refresh(
 	ctx context.Context,
 	refreshToken string,
-) (*authDomain.RefreshResponse, error) {
+) (*authDomain.LoginResponse, error) {
 	token, err := jwt.Parse(refreshToken, func(t *jwt.Token) (interface{}, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, jwt.ErrSignatureInvalid
@@ -116,56 +116,42 @@ func (s *AuthService) Refresh(
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
+	if !ok || claims["typ"] != "refresh" {
 		return nil, ErrInvalidCredentials
 	}
 
-	if claims["typ"] != "refresh" {
-		return nil, ErrInvalidCredentials
-	}
-
-	userIDFloat, ok := claims["sub"].(float64)
-	if !ok {
-		return nil, ErrInvalidCredentials
-	}
-	userID := int(userIDFloat)
-
-	expFloat, ok := claims["exp"].(float64)
-	if !ok {
-		return nil, ErrInvalidCredentials
-	}
-	if time.Now().After(time.Unix(int64(expFloat), 0)) {
-		return nil, ErrInvalidCredentials
-	}
+	userID := int(claims["sub"].(float64))
 
 	tokenHash := hashToken(refreshToken)
 
 	rt, err := s.refreshRepo.GetByHash(ctx, tokenHash)
-	if err != nil {
-		return nil, ErrInvalidCredentials
-	}
-
-	if rt.RevokedAt != nil {
-		return nil, ErrInvalidCredentials
-	}
-
-	if time.Now().After(rt.ExpiresAt) {
+	if err != nil || rt.RevokedAt != nil || time.Now().After(rt.ExpiresAt) {
 		return nil, ErrInvalidCredentials
 	}
 
 	_ = s.refreshRepo.Revoke(ctx, tokenHash)
 
-	accessToken, accessExp, err := s.generateAccessToken(
-		userID,
-		"", // роль можно подтянуть позже
-	)
+	accessToken, accessExp, err := s.generateAccessToken(userID, "")
 	if err != nil {
 		return nil, err
 	}
 
-	return &authDomain.RefreshResponse{
-		AccessToken: accessToken,
-		AccessExp:   accessExp,
+	newRefresh, refreshExp, err := s.generateRefreshToken(userID)
+	if err != nil {
+		return nil, err
+	}
+
+	newHash := hashToken(newRefresh)
+
+	if err := s.refreshRepo.Create(ctx, userID, newHash, refreshExp); err != nil {
+		return nil, err
+	}
+
+	return &authDomain.LoginResponse{
+		AccessToken:  accessToken,
+		RefreshToken: newRefresh,
+		AccessExp:    accessExp,
+		RefreshExp:   refreshExp,
 	}, nil
 }
 
