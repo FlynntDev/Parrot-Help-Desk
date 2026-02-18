@@ -8,7 +8,7 @@ CREATE TABLE priorities (
 INSERT INTO priorities (name, priority) VALUES
     ('low', 1),
     ('medium', 2),
-    ('hight', 3);
+    ('high', 3);
 
 -- +goose Down
 DROP TABLE priorities;

@@ -131,7 +131,12 @@ func (s *AuthService) Refresh(
 
 	_ = s.refreshRepo.Revoke(ctx, tokenHash)
 
-	accessToken, accessExp, err := s.generateAccessToken(userID, "")
+	user, err := s.users.GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, ErrInvalidCredentials
+	}
+
+	accessToken, accessExp, err := s.generateAccessToken(userID, user.RoleName)
 	if err != nil {
 		return nil, err
 	}
