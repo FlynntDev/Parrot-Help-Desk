@@ -67,7 +67,9 @@ func (r *ticketRepository) GetByID(ctx context.Context, id int) (*domain.Ticket,
 			t.title,
 			t.description,
 			t.created_by,
+			uc.name AS created_by_name,
 			t.assigned_to,
+			ua.name AS assigned_to_name,
 			t.priority_id,
 			p.name AS priority_name,
 			t.status_id,
@@ -75,6 +77,8 @@ func (r *ticketRepository) GetByID(ctx context.Context, id int) (*domain.Ticket,
 			t.created_at,
 			t.updated_at
 		FROM tickets t
+		JOIN users uc ON uc.id = t.created_by
+		LEFT JOIN users ua ON ua.id = t.assigned_to
 		JOIN priorities p ON p.id = t.priority_id
 		JOIN statuses s ON s.id = t.status_id
 		WHERE t.id = $1
@@ -87,7 +91,9 @@ func (r *ticketRepository) GetByID(ctx context.Context, id int) (*domain.Ticket,
 		&ticket.Title,
 		&ticket.Description,
 		&ticket.CreatedBy,
+		&ticket.CreatedByName,
 		&ticket.AssignedTo,
+		&ticket.AssignedToName,
 		&ticket.PriorityID,
 		&ticket.Priority,
 		&ticket.StatusID,
@@ -122,7 +128,9 @@ func (r *ticketRepository) GetMany(ctx context.Context, filter domain.TicketFilt
 			t.title,
 			t.description,
 			t.created_by,
+			uc.name AS created_by_name,
 			t.assigned_to,
+			ua.name AS assigned_to_name,
 			t.priority_id,
 			p.name AS priority_name,
 			t.status_id,
@@ -130,6 +138,8 @@ func (r *ticketRepository) GetMany(ctx context.Context, filter domain.TicketFilt
 			t.created_at,
 			t.updated_at
 		FROM tickets t
+		JOIN users uc ON uc.id = t.created_by
+		LEFT JOIN users ua ON ua.id = t.assigned_to
 		JOIN priorities p ON p.id = t.priority_id
 		JOIN statuses s ON s.id = t.status_id
 	`
@@ -155,7 +165,9 @@ func (r *ticketRepository) GetMany(ctx context.Context, filter domain.TicketFilt
 			&ticket.Title,
 			&ticket.Description,
 			&ticket.CreatedBy,
+			&ticket.CreatedByName,
 			&ticket.AssignedTo,
+			&ticket.AssignedToName,
 			&ticket.PriorityID,
 			&ticket.Priority,
 			&ticket.StatusID,

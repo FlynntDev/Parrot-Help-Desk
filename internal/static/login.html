@@ -448,21 +448,27 @@
                 <div class="demo-title">Демо-доступ</div>
                 <div class="demo-info">
                     Для тестирования используйте:<br>
-                    • Администратор: <code>admin@helpdesk.local</code> / <code>admin123</code><br>
-                    • Агент поддержки: <code>agent@helpdesk.local</code> / <code>agent123</code><br>
-                    • Пользователь: <code>user@helpdesk.local</code> / <code>user123</code>
+                    • Администратор: <code>admin@helpdesk.local</code> / <code>123456</code><br>
+                    • Агент поддержки: <code>agent1@helpdesk.local</code> / <code>123456</code><br>
+                    • Пользователь: <code>user1@helpdesk.local</code> / <code>123456</code>
                 </div>
             </div>
             
             <div class="login-footer">
-                <p>© 2025 Parrot Help Desk. Все права защищены.</p>
+                <p>© 2026 Parrot Help Desk. Все права защищены.</p>
                 <p>Версия: 0.0.1 (Этап 2: Аутентификация)</p>
             </div>
         </div>
     </div>
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Элементы DOM
+document.addEventListener('DOMContentLoaded', function () {
+    const STORAGE_KEYS = {
+        accessToken: 'parrotHelpDeskAccessToken',
+        refreshToken: 'parrotHelpDeskRefreshToken',
+        session: 'parrotHelpDeskSession',
+        remember: 'parrotHelpDeskRemember'
+    };
+
     const loginForm = document.getElementById('loginForm');
     const usernameInput = document.getElementById('username');
     const passwordInput = document.getElementById('password');
@@ -473,241 +479,152 @@ document.addEventListener('DOMContentLoaded', function() {
     const usernameError = document.getElementById('usernameError');
     const passwordError = document.getElementById('passwordError');
     const formError = document.getElementById('formError');
+    const formErrorText = document.getElementById('formErrorText');
     const formSuccess = document.getElementById('formSuccess');
     const rememberMeCheckbox = document.getElementById('rememberMe');
-    
-    // Автозаполнение демо-данных
-    usernameInput.value = 'admin@helpdesk.local';
-    passwordInput.value = '123456';
-    
-    // Переключение видимости пароля
-    togglePasswordBtn.addEventListener('click', function() {
-        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-        passwordInput.setAttribute('type', type);
-        this.innerHTML = type === 'password' ? '<i class="fas fa-eye"></i>' : '<i class="fas fa-eye-slash"></i>';
-    });
-    
-    // Валидация формы
-    function validateForm() {
-        let isValid = true;
-        
-        // Сброс предыдущих ошибок
+
+    function parseJwtPayload(token) {
+        try {
+            const payload = token.split('.')[1];
+            if (!payload) return null;
+            return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function hasValidAccessToken() {
+        const token = localStorage.getItem(STORAGE_KEYS.accessToken);
+        if (!token) return false;
+        const payload = parseJwtPayload(token);
+        if (!payload || typeof payload.exp !== 'number') return false;
+        return payload.exp * 1000 > Date.now();
+    }
+
+    function setLoading(isLoading) {
+        btnText.style.display = isLoading ? 'none' : 'block';
+        btnLoader.style.display = isLoading ? 'block' : 'none';
+        submitBtn.disabled = isLoading;
+    }
+
+    function clearErrors() {
         usernameError.style.display = 'none';
         passwordError.style.display = 'none';
         formError.style.display = 'none';
         formSuccess.style.display = 'none';
-        
-        // Проверка имени пользователя
+    }
+
+    function validateForm() {
+        clearErrors();
+        let isValid = true;
+
         if (!usernameInput.value.trim()) {
             usernameError.style.display = 'flex';
             isValid = false;
         }
-        
-        // Проверка пароля
+
         if (!passwordInput.value) {
             passwordError.style.display = 'flex';
             isValid = false;
         }
-        
+
         return isValid;
     }
-    
-    // Обработка отправки формы
-    loginForm.addEventListener('submit', async function(e) {
+
+    if (hasValidAccessToken()) {
+        window.location.replace('/');
+        return;
+    }
+
+    const remember = localStorage.getItem(STORAGE_KEYS.remember);
+    if (remember) {
+        const rememberData = JSON.parse(remember);
+        usernameInput.value = rememberData.email || '';
+        rememberMeCheckbox.checked = true;
+    } else {
+        usernameInput.value = 'admin@helpdesk.local';
+    }
+    passwordInput.value = '123456';
+
+    togglePasswordBtn.addEventListener('click', function () {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        this.innerHTML = type === 'password' ? '<i class="fas fa-eye"></i>' : '<i class="fas fa-eye-slash"></i>';
+    });
+
+    loginForm.addEventListener('submit', async function (e) {
         e.preventDefault();
-        
         if (!validateForm()) {
             return;
         }
-        
-        // Показываем индикатор загрузки
-        btnText.style.display = 'none';
-        btnLoader.style.display = 'block';
-        submitBtn.disabled = true;
-        formError.style.display = 'none';
-        formSuccess.style.display = 'none';
-        
-// Замените блок try-catch в обработчике submit на этот улучшенный вариант:
 
-try {
-    // Отправляем запрос к нашему API
-    const response = await fetch('/auth/login', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            email: usernameInput.value,  // отправляем как email
-            password: passwordInput.value
-        })
-    });
-    
-    console.log('Response status:', response.status);
-    
-    // Пробуем получить ответ как JSON
-    let data;
-    try {
-        data = await response.json();
-        console.log('Response data:', data);
-    } catch (jsonError) {
-        console.error('Failed to parse JSON:', jsonError);
-        throw new Error('неверная комбинация имени пользователя и пароля');
-    }
-    
-    if (response.ok) {
-        // Успешный вход - проверяем структуру ответа
-        formSuccess.style.display = 'flex';
-        
-        // Определяем, где находится токен в ответе
-        // Проверяем несколько возможных форматов
-        let authToken = null;
-        let userData = null;
-        
-        if (data.token) {
-            authToken = data.token;
-        } else if (data.access_token) {
-            authToken = data.access_token;
-        } else if (data.accessToken) {
-            authToken = data.accessToken;
-        } else if (data.auth_token) {
-            authToken = data.auth_token;
-        }
-        
-        // Получаем данные пользователя
-        if (data.user) {
-            userData = data.user;
-        } else if (data.data) {
-            userData = data.data;
-        } else {
-            userData = data; // весь ответ - данные пользователя
-        }
-        
-        if (!authToken) {
-            console.warn('Токен не найден в ответе:', data);
-            throw new Error('Токен авторизации не получен от сервера');
-        }
-        
-        console.log('Получен токен:', authToken.substring(0, 20) + '...');
-        console.log('Данные пользователя:', userData);
-        
-        // Сохраняем данные пользователя в localStorage
-        localStorage.setItem('parrotHelpDeskUser', JSON.stringify({
-            username: userData?.email || userData?.username || usernameInput.value,
-            role: userData?.role || 'user',
-            token: authToken,
-            ...(userData?.id && { id: userData.id }),
-            ...(userData?.name && { name: userData.name }),
-            ...(userData?.createdAt && { createdAt: userData.createdAt })
-        }));
-        
-        // Также сохраняем токен отдельно для удобства
-        localStorage.setItem('parrotHelpDeskToken', authToken);
-        
-        // Сохраняем учетные данные, если выбрано "Запомнить меня"
-        if (rememberMeCheckbox.checked) {
-            localStorage.setItem('parrotHelpDeskCredentials', JSON.stringify({
-                username: usernameInput.value,
-                rememberMe: true
-                // Не храните пароль в localStorage в реальных проектах!
-            }));
-        } else {
-            localStorage.removeItem('parrotHelpDeskCredentials');
-        }
-        
-        // Проверяем, что токен сохранен
-        const savedToken = localStorage.getItem('parrotHelpDeskToken');
-        const savedUser = localStorage.getItem('parrotHelpDeskUser');
-        
-        console.log('Токен сохранен в localStorage:', savedToken ? 'Да' : 'Нет');
-        console.log('Пользователь сохранен в localStorage:', savedUser ? 'Да' : 'Нет');
-        
-        if (savedToken) {
-            // Показываем сообщение об успехе на 3 секунды
-            setTimeout(() => {
-                const userName = userData?.name || userData?.username || usernameInput.value.split('@')[0];
-                alert(`Добро пожаловать, ${userName}! Токен успешно сохранен.`);
-                
-                // Сброс формы
-                btnText.style.display = 'block';
-                btnLoader.style.display = 'none';
-                submitBtn.disabled = false;
-                formSuccess.style.display = 'none';
-                
-                // Перенаправление на главную страницу
-                window.location.href = '/'; // или на другую страницу
-                
-                // Очистка полей ввода (кроме случаев с "запомнить меня")
-                if (!rememberMeCheckbox.checked) {
-                    usernameInput.value = '';
-                    passwordInput.value = '';
+        setLoading(true);
+
+        try {
+            const response = await fetch('/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: usernameInput.value.trim(),
+                    password: passwordInput.value
+                })
+            });
+
+            let data = null;
+            try {
+                data = await response.json();
+            } catch (error) {
+                if (!response.ok) {
+                    throw new Error('Ошибка авторизации. Проверьте логин и пароль.');
                 }
-            }, 2000);
-        } else {
-            throw new Error('Не удалось сохранить токен в браузере');
+            }
+
+            if (!response.ok) {
+                throw new Error((data && (data.error || data.message)) || 'Ошибка авторизации. Проверьте логин и пароль.');
+            }
+
+            const accessToken = data && data.access_token;
+            const refreshToken = data && data.refresh_token;
+            if (!accessToken || !refreshToken) {
+                throw new Error('Сервер не вернул токены авторизации.');
+            }
+
+            const payload = parseJwtPayload(accessToken) || {};
+            const session = {
+                email: usernameInput.value.trim(),
+                role: payload.role || 'user',
+                userId: typeof payload.sub === 'number' ? payload.sub : null
+            };
+
+            localStorage.setItem(STORAGE_KEYS.accessToken, accessToken);
+            localStorage.setItem(STORAGE_KEYS.refreshToken, refreshToken);
+            localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session));
+
+            if (rememberMeCheckbox.checked) {
+                localStorage.setItem(STORAGE_KEYS.remember, JSON.stringify({ email: session.email }));
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.remember);
+            }
+
+            formSuccess.style.display = 'flex';
+            setTimeout(() => {
+                window.location.replace('/');
+            }, 500);
+        } catch (error) {
+            formErrorText.textContent = error.message || 'Ошибка авторизации';
+            formError.style.display = 'flex';
+            setLoading(false);
         }
-    } else {
-        // Получаем сообщение об ошибке от сервера
-        const errorMessage = data.message || 
-                            data.error || 
-                            data.detail || 
-                            'Неизвестная ошибка сервера';
-        throw new Error(errorMessage);
-    }
-} catch (error) {
-    // Обработка ошибки
-    console.error('Ошибка входа:', error);
-    formError.style.display = 'flex';
-    document.getElementById('formErrorText').textContent = error.message;
-    
-    // Восстанавливаем кнопку
-    btnText.style.display = 'block';
-    btnLoader.style.display = 'none';
-    submitBtn.disabled = false;
-}
     });
-    
-    // Очистка ошибок при вводе
-    usernameInput.addEventListener('input', function() {
-        usernameError.style.display = 'none';
-        formError.style.display = 'none';
-    });
-    
-    passwordInput.addEventListener('input', function() {
-        passwordError.style.display = 'none';
-        formError.style.display = 'none';
-    });
-    
-    // Восстановление пароля (заглушка)
-    document.querySelector('.forgot-password').addEventListener('click', function(e) {
+
+    usernameInput.addEventListener('input', clearErrors);
+    passwordInput.addEventListener('input', clearErrors);
+
+    document.querySelector('.forgot-password').addEventListener('click', function (e) {
         e.preventDefault();
-        alert('Функция восстановления пароля будет реализована позже');
+        alert('TODO: восстановление пароля будет реализовано позже.');
     });
 });
-
-// Функция для показа сообщений (опционально, можно удалить)
-function showMessage(text, type) {
-    const messageDiv = document.createElement('div');
-    messageDiv.textContent = text;
-    messageDiv.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        padding: 15px 20px;
-        border-radius: 5px;
-        color: white;
-        font-weight: bold;
-        z-index: 1000;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-        animation: slideIn 0.3s ease;
-        background-color: ${type === 'success' ? '#4CAF50' : '#f44336'};
-    `;
-    
-    document.body.appendChild(messageDiv);
-    
-    setTimeout(() => {
-        messageDiv.remove();
-    }, 5000);
-}
 </script>
     
 </body>

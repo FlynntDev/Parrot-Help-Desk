@@ -642,6 +642,74 @@
         .mt-30 {
             margin-top: 30px;
         }
+
+        .ticket-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 2000;
+        }
+
+        .ticket-modal-overlay.is-open {
+            display: flex;
+        }
+
+        .ticket-modal {
+            width: min(720px, 100%);
+            background: var(--white);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-hover);
+            overflow: hidden;
+        }
+
+        .ticket-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .ticket-modal-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .ticket-modal-close {
+            border: none;
+            background: transparent;
+            color: var(--gray-color);
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .ticket-modal-body {
+            padding: 24px;
+            display: grid;
+            gap: 14px;
+        }
+
+        .ticket-modal-row {
+            display: grid;
+            gap: 6px;
+        }
+
+        .ticket-modal-label {
+            font-size: 12px;
+            color: var(--gray-color);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .ticket-modal-value {
+            font-size: 15px;
+            color: var(--dark-color);
+            word-break: break-word;
+        }
     </style>
 </head>
 <body>
@@ -852,8 +920,20 @@
     </div>
 
     <!-- Футер -->
+    <div class="ticket-modal-overlay" id="ticketModalOverlay" aria-hidden="true">
+        <div class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
+            <div class="ticket-modal-header">
+                <h3 class="ticket-modal-title" id="ticketModalTitle">Просмотр заявки</h3>
+                <button class="ticket-modal-close" id="ticketModalCloseBtn" type="button" aria-label="Закрыть">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="ticket-modal-body" id="ticketModalBody"></div>
+        </div>
+    </div>
+
     <footer class="footer">
-        <p>&copy; 2024 Parrot Help Desk. Все права защищены.</p>
+        <p>&copy; 2026 Parrot Help Desk. Все права защищены.</p>
         <div class="footer-links">
             <a href="/privacy" class="footer-link">Политика конфиденциальности</a>
             <a href="/terms" class="footer-link">Условия использования</a>
@@ -864,165 +944,405 @@
 
     <!-- JavaScript -->
     <script>
-        // Данные пользователя (в реальном приложении будут загружаться с сервера)
-        const userData = {
-            id: 1,
-            name: "Иван Иванов",
-            email: "ivan@example.com",
-            role: "support",
-            avatarText: "ИИ"
-        };
+document.addEventListener('DOMContentLoaded', function () {
+    const STORAGE_KEYS = {
+        accessToken: 'parrotHelpDeskAccessToken',
+        refreshToken: 'parrotHelpDeskRefreshToken',
+        session: 'parrotHelpDeskSession'
+    };
 
-        // Данные заявок
-        const ticketsData = [
-            { id: 4567, subject: "Не работает вход в систему", priority: "high", status: "open", created: "10 минут назад" },
-            { id: 4566, subject: "Вопрос по оплате подписки", priority: "medium", status: "in-progress", created: "2 часа назад" },
-            { id: 4565, subject: "Запрос на новый функционал", priority: "low", status: "open", created: "1 день назад" },
-            { id: 4564, subject: "Ошибка при загрузке файла", priority: "high", status: "resolved", created: "2 дня назад" },
-            { id: 4563, subject: "Вопрос по настройкам профиля", priority: "medium", status: "in-progress", created: "3 дня назад" }
-        ];
+    const ticketsTableBody = document.getElementById('ticketsTableBody');
+    const activityList = document.getElementById('activityList');
+    const userNameEl = document.getElementById('userName');
+    const userAvatarEl = document.getElementById('userAvatar');
+    const welcomeMessageEl = document.getElementById('welcomeMessage');
+    const ticketModalOverlay = document.getElementById('ticketModalOverlay');
+    const ticketModalBody = document.getElementById('ticketModalBody');
+    const ticketModalCloseBtn = document.getElementById('ticketModalCloseBtn');
 
-        // Данные активности
-        const activityData = [
-            { icon: "fa-comment", title: "Новый комментарий", description: "К заявке #4567", time: "5 минут назад" },
-            { icon: "fa-ticket-alt", title: "Создана заявка", description: "Проблема с подключением", time: "2 часа назад" },
-            { icon: "fa-user-check", title: "Назначена заявка", description: "Вам назначена заявка #4566", time: "1 день назад" },
-            { icon: "fa-check-circle", title: "Заявка решена", description: "Заявка #4564 закрыта", time: "2 дня назад" },
-            { icon: "fa-user-plus", title: "Новый пользователь", description: "Зарегистрирован новый пользователь", time: "3 дня назад" }
-        ];
+    function escapeHtml(value) {
+        return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
-        // Инициализация страницы
-        document.addEventListener('DOMContentLoaded', function() {
-            // Установка данных пользователя
-            document.getElementById('userName').textContent = userData.name;
-            document.getElementById('userAvatar').textContent = userData.avatarText;
-            document.getElementById('welcomeMessage').textContent = `Добро пожаловать, ${userData.name.split(' ')[0]}!`;
+    function parseJwtPayload(token) {
+        try {
+            const payload = token.split('.')[1];
+            if (!payload) return null;
+            return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+        } catch (error) {
+            return null;
+        }
+    }
 
-            // Заполнение таблицы заявок
-            const ticketsTableBody = document.getElementById('ticketsTableBody');
-            ticketsData.forEach(ticket => {
-                const row = document.createElement('tr');
-                
-                let priorityClass = '';
-                switch(ticket.priority) {
-                    case 'high': priorityClass = 'priority-high'; break;
-                    case 'medium': priorityClass = 'priority-medium'; break;
-                    case 'low': priorityClass = 'priority-low'; break;
-                }
-                
-                let statusClass = '';
-                let statusText = '';
-                switch(ticket.status) {
-                    case 'open': 
-                        statusClass = 'status-open';
-                        statusText = 'Открыта';
-                        break;
-                    case 'in-progress': 
-                        statusClass = 'status-in-progress';
-                        statusText = 'В работе';
-                        break;
-                    case 'resolved': 
-                        statusClass = 'status-resolved';
-                        statusText = 'Решена';
-                        break;
-                }
-                
-                row.innerHTML = `
-                    <td class="ticket-id">#${ticket.id}</td>
-                    <td>${ticket.subject}</td>
-                    <td><span class="ticket-priority ${priorityClass}">${ticket.priority === 'high' ? 'Высокий' : ticket.priority === 'medium' ? 'Средний' : 'Низкий'}</span></td>
-                    <td><span class="ticket-status ${statusClass}">${statusText}</span></td>
-                    <td class="text-muted">${ticket.created}</td>
-                    <td>
-                        <div class="ticket-actions">
-                            <button class="action-btn" title="Просмотреть">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                            <button class="action-btn" title="Редактировать">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button class="action-btn" title="Назначить">
-                                <i class="fas fa-user-check"></i>
-                            </button>
-                        </div>
-                    </td>
-                `;
-                
-                ticketsTableBody.appendChild(row);
-            });
+    function parseSession() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEYS.session) || '{}');
+        } catch (error) {
+            return {};
+        }
+    }
 
-            // Заполнение активности
-            const activityList = document.getElementById('activityList');
-            activityData.forEach(activity => {
-                const item = document.createElement('li');
-                item.className = 'activity-item';
-                
-                item.innerHTML = `
-                    <div class="activity-icon">
-                        <i class="fas ${activity.icon}"></i>
-                    </div>
-                    <div class="activity-content">
-                        <h4>${activity.title}</h4>
-                        <p>${activity.description}</p>
-                        <div class="activity-time">${activity.time}</div>
-                    </div>
-                `;
-                
-                activityList.appendChild(item);
-            });
+    function clearSessionAndRedirect() {
+        localStorage.removeItem(STORAGE_KEYS.accessToken);
+        localStorage.removeItem(STORAGE_KEYS.refreshToken);
+        localStorage.removeItem(STORAGE_KEYS.session);
+        window.location.replace('/login');
+    }
 
-            // Обработка выхода
-            document.getElementById('logoutBtn').addEventListener('click', function() {
-                if (confirm('Вы уверены, что хотите выйти?')) {
-                    // В реальном приложении здесь будет запрос к API для выхода
-                    localStorage.removeItem('auth_token');
-                    window.location.href = '/login';
-                }
-            });
+    function setUserUI(session) {
+        const email = session.email || 'user@helpdesk.local';
+        const displayName = (session.name && session.name.trim()) || email.split('@')[0];
+        const firstName = displayName.split(' ')[0];
+        const role = session.role ? ' (' + session.role + ')' : '';
+        userNameEl.textContent = displayName + role;
+        userAvatarEl.textContent = (displayName[0] || 'U').toUpperCase();
+        welcomeMessageEl.textContent = 'Добро пожаловать, ' + firstName + '!';
+    }
 
-            // Обработка действий с заявками
-            document.querySelectorAll('.action-btn').forEach(button => {
-                button.addEventListener('click', function() {
-                    const action = this.title;
-                    const ticketId = this.closest('tr').querySelector('.ticket-id').textContent;
-                    
-                    switch(action) {
-                        case 'Просмотреть':
-                            window.location.href = `/tickets/${ticketId.replace('#', '')}`;
-                            break;
-                        case 'Редактировать':
-                            window.location.href = `/tickets/${ticketId.replace('#', '')}/edit`;
-                            break;
-                        case 'Назначить':
-                            alert(`Заявка ${ticketId} будет назначена вам`);
-                            // Здесь будет логика назначения
-                            break;
-                    }
-                });
-            });
+    async function loadCurrentUser(session) {
+        try {
+            const response = await apiRequest('/users/me');
+            const user = await response.json();
+            if (!user) {
+                return;
+            }
 
-            // Обновление статистики (имитация)
-            updateStats();
-        });
+            session.userId = user.id || session.userId || null;
+            session.email = user.email || session.email || '';
+            session.name = user.name || session.name || '';
+            session.role = user.role || session.role || 'user';
 
-        // Функция обновления статистики
-        function updateStats() {
-            // В реальном приложении здесь будет запрос к API
-            const stats = {
-                open: 12,
-                inProgress: 8,
-                resolved: 42,
-                assigned: 5
-            };
-            
-            document.getElementById('openTickets').textContent = stats.open;
-            document.getElementById('inProgressTickets').textContent = stats.inProgress;
-            document.getElementById('resolvedTickets').textContent = stats.resolved;
-            document.getElementById('assignedTickets').textContent = stats.assigned;
+            localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session));
+        } catch (error) {
+        }
+    }
+
+    async function refreshAccessToken() {
+        const refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken);
+        if (!refreshToken) {
+            return null;
         }
 
-        // Имитация реального времени (обновление каждые 30 секунд)
-        setInterval(updateStats, 30000);
-    </script>
+        const response = await fetch('/auth/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: refreshToken })
+        });
+
+        if (!response.ok) {
+            return null;
+        }
+
+        const data = await response.json();
+        if (!data || !data.access_token) {
+            return null;
+        }
+
+        localStorage.setItem(STORAGE_KEYS.accessToken, data.access_token);
+        if (data.refresh_token) {
+            localStorage.setItem(STORAGE_KEYS.refreshToken, data.refresh_token);
+        }
+
+        const payload = parseJwtPayload(data.access_token) || {};
+        const session = parseSession();
+        session.role = payload.role || session.role || 'user';
+        session.userId = typeof payload.sub === 'number' ? payload.sub : session.userId || null;
+        localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session));
+
+        return data.access_token;
+    }
+
+    async function apiRequest(url, options) {
+        const requestOptions = options || {};
+        requestOptions.headers = requestOptions.headers || {};
+
+        let accessToken = localStorage.getItem(STORAGE_KEYS.accessToken);
+        if (accessToken) {
+            requestOptions.headers.Authorization = 'Bearer ' + accessToken;
+        }
+
+        let response = await fetch(url, requestOptions);
+
+        if (response.status === 401) {
+            accessToken = await refreshAccessToken();
+            if (!accessToken) {
+                clearSessionAndRedirect();
+                throw new Error('Сессия истекла. Войдите снова.');
+            }
+
+            requestOptions.headers.Authorization = 'Bearer ' + accessToken;
+            response = await fetch(url, requestOptions);
+        }
+
+        if (!response.ok) {
+            const text = await response.text();
+            throw new Error(text || 'Ошибка запроса к серверу');
+        }
+
+        return response;
+    }
+
+    function mapPriorityClass(priority) {
+        const value = String(priority || '').toLowerCase();
+        if (value === 'high') return 'priority-high';
+        if (value === 'medium') return 'priority-medium';
+        return 'priority-low';
+    }
+
+    function mapPriorityText(priority) {
+        const value = String(priority || '').toLowerCase();
+        if (value === 'high') return 'Высокий';
+        if (value === 'medium') return 'Средний';
+        return 'Низкий';
+    }
+
+    function mapStatusClass(status) {
+        const value = String(status || '').toLowerCase();
+        if (value === 'in_progress') return 'status-in-progress';
+        if (value === 'closed' || value === 'resolved') return 'status-resolved';
+        return 'status-open';
+    }
+
+    function mapStatusText(status) {
+        const value = String(status || '').toLowerCase();
+        if (value === 'new') return 'Новая';
+        if (value === 'in_progress') return 'В работе';
+        if (value === 'waiting') return 'Ожидание';
+        if (value === 'closed' || value === 'resolved') return 'Закрыта';
+        return 'Открыта';
+    }
+
+    
+    function formatDate(dateValue) {
+        const date = new Date(dateValue);
+        if (Number.isNaN(date.getTime())) {
+            return '—';
+        }
+        return date.toLocaleString('ru-RU');
+    }
+    function closeTicketModal() {
+        ticketModalOverlay.classList.remove('is-open');
+        ticketModalOverlay.setAttribute('aria-hidden', 'true');
+    }
+
+    function openTicketModal(ticket) {
+        if (!ticket) {
+            return;
+        }
+
+        const createdByName = ticket.created_by_name || ('#' + ticket.created_by);
+        const assignedTo = ticket.assigned_to_name || (ticket.assigned_to ? ('#' + ticket.assigned_to) : 'Не назначен');
+        ticketModalBody.innerHTML =
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">ID</div><div class="ticket-modal-value">#' + escapeHtml(ticket.id) + '</div></div>' +
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">Тема</div><div class="ticket-modal-value">' + escapeHtml(ticket.title) + '</div></div>' +
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">Описание</div><div class="ticket-modal-value">' + escapeHtml(ticket.description || 'Без описания') + '</div></div>' +
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">Приоритет</div><div class="ticket-modal-value">' + mapPriorityText(ticket.priority) + '</div></div>' +
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">Статус</div><div class="ticket-modal-value">' + mapStatusText(ticket.status) + '</div></div>' +
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">Создатель</div><div class="ticket-modal-value">' + escapeHtml(createdByName) + '</div></div>' +
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">Исполнитель</div><div class="ticket-modal-value">' + escapeHtml(assignedTo) + '</div></div>' +
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">Создана</div><div class="ticket-modal-value">' + escapeHtml(formatDate(ticket.created_at)) + '</div></div>' +
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">Обновлена</div><div class="ticket-modal-value">' + escapeHtml(formatDate(ticket.updated_at)) + '</div></div>';
+
+        ticketModalOverlay.classList.add('is-open');
+        ticketModalOverlay.setAttribute('aria-hidden', 'false');
+    }
+
+    function renderTickets(tickets, session) {
+        ticketsTableBody.innerHTML = '';
+
+        if (!tickets.length) {
+            ticketsTableBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Тикеты не найдены</td></tr>';
+            return;
+        }
+
+        tickets.forEach(function (ticket) {
+            const row = document.createElement('tr');
+            row.innerHTML =
+                '<td class="ticket-id">#' + ticket.id + '</td>' +
+                '<td>' + escapeHtml(ticket.title) + '</td>' +
+                '<td><span class="ticket-priority ' + mapPriorityClass(ticket.priority) + '">' + mapPriorityText(ticket.priority) + '</span></td>' +
+                '<td><span class="ticket-status ' + mapStatusClass(ticket.status) + '">' + mapStatusText(ticket.status) + '</span></td>' +
+                '<td class="text-muted">' + formatDate(ticket.created_at) + '</td>' +
+                '<td><div class="ticket-actions"><button class="action-btn" data-ticket-id="' + ticket.id + '" title="Просмотреть"><i class="fas fa-eye"></i></button></div></td>';
+            ticketsTableBody.appendChild(row);
+        });
+
+        ticketsTableBody.querySelectorAll('.action-btn').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const ticketId = button.getAttribute('data-ticket-id');
+                const ticket = tickets.find(function (item) {
+                    return String(item.id) === String(ticketId);
+                });
+                openTicketModal(ticket);
+            });
+        });
+
+        updateStats(tickets, session);
+    }
+
+    function updateStats(tickets, session) {
+        const stats = {
+            open: 0,
+            inProgress: 0,
+            resolved: 0,
+            assigned: 0
+        };
+
+        tickets.forEach(function (ticket) {
+            const status = String(ticket.status || '').toLowerCase();
+            if (status === 'in_progress') {
+                stats.inProgress += 1;
+            } else if (status === 'closed' || status === 'resolved') {
+                stats.resolved += 1;
+            } else {
+                stats.open += 1;
+            }
+
+            if (session.userId && ticket.assigned_to === session.userId) {
+                stats.assigned += 1;
+            }
+        });
+
+        document.getElementById('openTickets').textContent = String(stats.open);
+        document.getElementById('inProgressTickets').textContent = String(stats.inProgress);
+        document.getElementById('resolvedTickets').textContent = String(stats.resolved);
+        document.getElementById('assignedTickets').textContent = String(stats.assigned);
+    }
+
+    function renderTodoModules() {
+        activityList.innerHTML =
+            '<li class="activity-item"><div class="activity-icon"><i class="fas fa-tools"></i></div><div class="activity-content"><h4>TODO</h4><p>Модуль активности пока заглушка.</p><div class="activity-time">Скоро</div></div></li>';
+
+        document.querySelectorAll('.category-list a, .quick-links a, .footer-links a, .dropdown-menu a, .view-all, .text-center .btn-secondary').forEach(function (link) {
+            link.addEventListener('click', function (event) {
+                event.preventDefault();
+                alert('TODO: этот модуль пока в заглушке.');
+            });
+        });
+    }
+
+    async function loadTickets(session) {
+        ticketsTableBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Загрузка...</td></tr>';
+        try {
+            const response = await apiRequest('/tickets?limit=20&offset=0');
+            const payload = await response.json();
+            const tickets = Array.isArray(payload.tickets) ? payload.tickets : [];
+            renderTickets(tickets, session);
+        } catch (error) {
+            ticketsTableBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">' + escapeHtml(error.message) + '</td></tr>';
+        }
+    }
+
+    async function createTicket() {
+        const title = window.prompt('Тема новой заявки:');
+        if (!title) return;
+
+        const description = window.prompt('Описание проблемы:');
+        if (!description) return;
+
+        const priorityInput = window.prompt('Приоритет: 1 - low, 2 - medium, 3 - high', '2');
+        const priorityID = Number(priorityInput);
+        if (![1, 2, 3].includes(priorityID)) {
+            alert('Некорректный приоритет. Используйте 1, 2 или 3.');
+            return;
+        }
+
+        await apiRequest('/tickets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title: title.trim(),
+                description: description.trim(),
+                priority_id: priorityID
+            })
+        });
+    }
+
+    async function setupActions(session) {
+        const primaryAction = document.querySelector('.quick-actions .btn-primary');
+        const secondaryAction = document.querySelector('.quick-actions .btn-secondary');
+
+        if (primaryAction) {
+            primaryAction.setAttribute('href', '#');
+            primaryAction.addEventListener('click', async function (event) {
+                event.preventDefault();
+                try {
+                    await createTicket();
+                    await loadTickets(session);
+                } catch (error) {
+                    alert(error.message || 'Не удалось создать тикет');
+                }
+            });
+        }
+
+        if (secondaryAction) {
+            secondaryAction.setAttribute('href', '#');
+            secondaryAction.addEventListener('click', function (event) {
+                event.preventDefault();
+                loadTickets(session);
+            });
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', async function () {
+            const refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken);
+            if (refreshToken) {
+                try {
+                    await fetch('/auth/logout', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ refresh_token: refreshToken })
+                    });
+                } catch (error) {
+                }
+            }
+
+            clearSessionAndRedirect();
+        });
+    }
+
+    const session = parseSession();
+    const accessToken = localStorage.getItem(STORAGE_KEYS.accessToken);
+    if (!accessToken) {
+        clearSessionAndRedirect();
+        return;
+    }
+
+    const payload = parseJwtPayload(accessToken);
+    if (!payload || typeof payload.exp !== 'number' || payload.exp * 1000 <= Date.now()) {
+        clearSessionAndRedirect();
+        return;
+    }
+
+    if (!session.userId && typeof payload.sub === 'number') {
+        session.userId = payload.sub;
+        session.role = payload.role || session.role || 'user';
+        localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session));
+    }
+
+    ticketModalCloseBtn.addEventListener('click', closeTicketModal);
+    ticketModalOverlay.addEventListener('click', function (event) {
+        if (event.target === ticketModalOverlay) {
+            closeTicketModal();
+        }
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeTicketModal();
+        }
+    });
+
+    loadCurrentUser(session).finally(function () {
+        setUserUI(session);
+        renderTodoModules();
+        setupActions(session);
+        loadTickets(session);
+    });
+});
+</script>
 </body>
 </html>

@@ -7,7 +7,9 @@ type Ticket struct {
 	Title       string    `json:"title" db:"title"`
 	Description string    `json:"description" db:"description"`
 	CreatedBy   int       `json:"created_by" db:"created_by"`
+	CreatedByName string  `json:"created_by_name" db:"created_by_name"`
 	AssignedTo  *int      `json:"assigned_to,omitempty" db:"assigned_to"`
+	AssignedToName *string `json:"assigned_to_name,omitempty" db:"assigned_to_name"`
 	PriorityID  int       `json:"priority_id" db:"priority_id"`
 	Priority    string    `json:"priority" db:"priority_name"`
 	StatusID    int       `json:"status_id" db:"status_id"`

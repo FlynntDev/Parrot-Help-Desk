@@ -23,16 +23,41 @@ func NewUserHandler(userService *service.UserService) *UserHandler {
 // Реализуем RouteRegistrar
 func (h *UserHandler) RegisterProtectedRoutes(r chi.Router) {
 	r.Route("/users", func(r chi.Router) {
-		r.Use(middleware.RequireRole(authDomain.RoleAdmin))
-		r.Get("/", h.GetUsers)
-		r.Post("/", h.CreateUser)
+		r.Get("/me", h.GetMe)
 
-		r.Route("/{id}", func(r chi.Router) {
-			r.Get("/", h.GetUser)
-			r.Patch("/", h.UpdateUser)
-			r.Delete("/", h.DeleteUser)
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.RequireRole(authDomain.RoleAdmin))
+			r.Get("/", h.GetUsers)
+			r.Post("/", h.CreateUser)
+
+			r.Route("/{id}", func(r chi.Router) {
+				r.Get("/", h.GetUser)
+				r.Patch("/", h.UpdateUser)
+				r.Delete("/", h.DeleteUser)
+			})
 		})
 	})
+}
+
+func (h *UserHandler) GetMe(w http.ResponseWriter, r *http.Request) {
+	userCtx, ok := middleware.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	user, err := h.userService.GetUserByID(r.Context(), userCtx.ID)
+	if err != nil {
+		if err == service.ErrUserNotFound {
+			http.Error(w, "User not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	json.NewEncoder(w).Encode(user)
 }
 
 func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
