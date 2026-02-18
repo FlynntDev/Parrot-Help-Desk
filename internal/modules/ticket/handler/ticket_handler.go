@@ -1,0 +1,188 @@
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+
+	authDomain "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/domain"
+	authMiddleware "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/middleware"
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/domain"
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/service"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-playground/validator/v10"
+)
+
+type TicketHandler struct {
+	service  *service.TicketService
+	validate *validator.Validate
+}
+
+func NewTicketHandler(service *service.TicketService) *TicketHandler {
+	return &TicketHandler{
+		service:  service,
+		validate: validator.New(),
+	}
+}
+
+func (h *TicketHandler) RegisterProtectedRoutes(r chi.Router) {
+	r.Route("/tickets", func(r chi.Router) {
+		r.Get("/", h.GetTickets)
+		r.Post("/", h.CreateTicket)
+
+		r.Route("/{id}", func(r chi.Router) {
+			r.Get("/", h.GetTicketByID)
+			r.With(authMiddleware.RequireRole(authDomain.RoleSupport, authDomain.RoleAdmin)).Patch("/", h.UpdateTicket)
+			r.With(authMiddleware.RequireRole(authDomain.RoleSupport, authDomain.RoleAdmin)).Delete("/", h.DeleteTicket)
+		})
+	})
+}
+
+func (h *TicketHandler) CreateTicket(w http.ResponseWriter, r *http.Request) {
+	user, ok := authMiddleware.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	var req domain.CreateTicketRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.validate.Struct(req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	ticket, err := h.service.CreateTicket(r.Context(), user.ID, req)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(ticket)
+}
+
+func (h *TicketHandler) GetTicketByID(w http.ResponseWriter, r *http.Request) {
+	user, ok := authMiddleware.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	id, err := strconv.Atoi(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "invalid ticket id", http.StatusBadRequest)
+		return
+	}
+
+	ticket, err := h.service.GetTicketByID(r.Context(), user.ID, user.Role, id)
+	if err != nil {
+		switch err {
+		case service.ErrTicketNotFound:
+			http.Error(w, "ticket not found", http.StatusNotFound)
+		case service.ErrAccessDenied:
+			http.Error(w, "access denied", http.StatusForbidden)
+		default:
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(ticket)
+}
+
+func (h *TicketHandler) GetTickets(w http.ResponseWriter, r *http.Request) {
+	user, ok := authMiddleware.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	limit := 10
+	offset := 0
+
+	if limitStr := r.URL.Query().Get("limit"); limitStr != "" {
+		if parsed, err := strconv.Atoi(limitStr); err == nil && parsed > 0 {
+			limit = parsed
+		}
+	}
+
+	if offsetStr := r.URL.Query().Get("offset"); offsetStr != "" {
+		if parsed, err := strconv.Atoi(offsetStr); err == nil && parsed >= 0 {
+			offset = parsed
+		}
+	}
+
+	tickets, total, err := h.service.GetTickets(r.Context(), user.ID, user.Role, limit, offset)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	resp := map[string]any{
+		"tickets": tickets,
+		"total":   total,
+		"limit":   limit,
+		"offset":  offset,
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(resp)
+}
+
+func (h *TicketHandler) UpdateTicket(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "invalid ticket id", http.StatusBadRequest)
+		return
+	}
+
+	var req domain.UpdateTicketRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.validate.Struct(req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	ticket, err := h.service.UpdateTicket(r.Context(), id, req)
+	if err != nil {
+		if err == service.ErrTicketNotFound {
+			http.Error(w, "ticket not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(ticket)
+}
+
+func (h *TicketHandler) DeleteTicket(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "invalid ticket id", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.service.DeleteTicket(r.Context(), id); err != nil {
+		if err == service.ErrTicketNotFound {
+			http.Error(w, "ticket not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}

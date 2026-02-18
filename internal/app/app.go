@@ -23,6 +23,11 @@ import (
 	// static
 	staticHandler "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/static"
 
+	// ticket
+	ticketHandler "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/handler"
+	ticketRepository "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/repository"
+	ticketService "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/service"
+
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/server"
 	"github.com/FlynntDev/Parrot-Help-Desk/pkg/logger"
 )
@@ -48,6 +53,7 @@ func New(cfg *config.Config) (*App, error) {
 	// ---------- Repositories ----------
 	userRepo := userRepository.NewUserRepository(pool)
 	refreshRepo := repository.NewRefreshTokenRepository(pool)
+	ticketRepo := ticketRepository.NewTicketRepository(pool)
 
 	// ---------- Services ----------
 	userSvc := userService.NewUserService(userRepo)
@@ -58,10 +64,12 @@ func New(cfg *config.Config) (*App, error) {
 		cfg.Auth.AccessExpire,
 		cfg.Auth.RefreshExpire,
 	)
+	ticketSvc := ticketService.NewTicketService(ticketRepo)
 
 	// ---------- Handlers ----------
 	authHandler := authHandlers.NewAuthHandler(authSvc)
 	userHandler := userHandler.NewUserHandler(userSvc)
+	ticketHandler := ticketHandler.NewTicketHandler(ticketSvc)
 	static := staticHandler.New()
 
 	// ---------- Router ----------
@@ -72,6 +80,7 @@ func New(cfg *config.Config) (*App, error) {
 		static,
 		authHandler, // public
 		userHandler, // protected
+		ticketHandler,
 	)
 
 	// ---------- HTTP Server ----------

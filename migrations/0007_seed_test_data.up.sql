@@ -18,7 +18,7 @@ WITH inserted_tickets AS (
     ('Не работает вход в систему', 'При попытке входа выдает ошибку 500. Проблема возникает с 10:00 утра.', 
       (SELECT id FROM users WHERE email = 'user1@helpdesk.local'),
       (SELECT id FROM users WHERE email = 'agent1@helpdesk.local'),
-      (SELECT id FROM priorities WHERE name = 'hight'),
+      (SELECT id FROM priorities WHERE name = 'high'),
       (SELECT id FROM statuses WHERE name = 'in_progress')),
       
     ('Медленная работа приложения', 'Приложение очень медленно открывает тикеты. Особенно заметно с 14:00 до 18:00.', 
@@ -30,7 +30,7 @@ WITH inserted_tickets AS (
     ('Проблема с печатью отчетов', 'При попытке распечатать отчет система выдает пустую страницу. Нужно срочно исправить.', 
       (SELECT id FROM users WHERE email = 'user3@helpdesk.local'),
       (SELECT id FROM users WHERE email = 'agent2@helpdesk.local'),
-      (SELECT id FROM priorities WHERE name = 'hight'),
+      (SELECT id FROM priorities WHERE name = 'high'),
       (SELECT id FROM statuses WHERE name = 'waiting')),
       
     ('Добавить новое поле в форму', 'Нужно добавить поле "Приоритет" в форму создания тикета. Это важно для бизнеса.', 

@@ -1,0 +1,249 @@
+package repository
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/domain"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type TicketRepository interface {
+	Create(ctx context.Context, ticket *domain.Ticket) error
+	GetByID(ctx context.Context, id int) (*domain.Ticket, error)
+	GetMany(ctx context.Context, filter domain.TicketFilter) ([]domain.Ticket, error)
+	Count(ctx context.Context, filter domain.TicketFilter) (int, error)
+	Update(ctx context.Context, ticket *domain.Ticket) error
+	Delete(ctx context.Context, id int) error
+}
+
+type ticketRepository struct {
+	pool *pgxpool.Pool
+}
+
+func NewTicketRepository(pool *pgxpool.Pool) TicketRepository {
+	return &ticketRepository{pool: pool}
+}
+
+func (r *ticketRepository) Create(ctx context.Context, ticket *domain.Ticket) error {
+	query := `
+		INSERT INTO tickets (
+			title,
+			description,
+			created_by,
+			assigned_to,
+			priority_id,
+			status_id
+		)
+		VALUES (
+			$1,
+			$2,
+			$3,
+			$4,
+			$5,
+			(SELECT id FROM statuses WHERE name = 'new')
+		)
+		RETURNING id, created_at, updated_at
+	`
+
+	return r.pool.QueryRow(
+		ctx,
+		query,
+		ticket.Title,
+		ticket.Description,
+		ticket.CreatedBy,
+		ticket.AssignedTo,
+		ticket.PriorityID,
+	).Scan(&ticket.ID, &ticket.CreatedAt, &ticket.UpdatedAt)
+}
+
+func (r *ticketRepository) GetByID(ctx context.Context, id int) (*domain.Ticket, error) {
+	query := `
+		SELECT
+			t.id,
+			t.title,
+			t.description,
+			t.created_by,
+			t.assigned_to,
+			t.priority_id,
+			p.name AS priority_name,
+			t.status_id,
+			s.name AS status_name,
+			t.created_at,
+			t.updated_at
+		FROM tickets t
+		JOIN priorities p ON p.id = t.priority_id
+		JOIN statuses s ON s.id = t.status_id
+		WHERE t.id = $1
+		LIMIT 1
+	`
+
+	var ticket domain.Ticket
+	err := r.pool.QueryRow(ctx, query, id).Scan(
+		&ticket.ID,
+		&ticket.Title,
+		&ticket.Description,
+		&ticket.CreatedBy,
+		&ticket.AssignedTo,
+		&ticket.PriorityID,
+		&ticket.Priority,
+		&ticket.StatusID,
+		&ticket.Status,
+		&ticket.CreatedAt,
+		&ticket.UpdatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("ticket with id %d not found", id)
+		}
+		return nil, fmt.Errorf("get ticket by id: %w", err)
+	}
+
+	return &ticket, nil
+}
+
+func (r *ticketRepository) GetMany(ctx context.Context, filter domain.TicketFilter) ([]domain.Ticket, error) {
+	where := []string{}
+	args := []any{}
+	argPos := 1
+
+	if filter.CreatedByUser != nil {
+		where = append(where, fmt.Sprintf("t.created_by = $%d", argPos))
+		args = append(args, *filter.CreatedByUser)
+		argPos++
+	}
+
+	query := `
+		SELECT
+			t.id,
+			t.title,
+			t.description,
+			t.created_by,
+			t.assigned_to,
+			t.priority_id,
+			p.name AS priority_name,
+			t.status_id,
+			s.name AS status_name,
+			t.created_at,
+			t.updated_at
+		FROM tickets t
+		JOIN priorities p ON p.id = t.priority_id
+		JOIN statuses s ON s.id = t.status_id
+	`
+
+	if len(where) > 0 {
+		query += " WHERE " + strings.Join(where, " AND ")
+	}
+
+	query += fmt.Sprintf(" ORDER BY t.created_at DESC LIMIT $%d OFFSET $%d", argPos, argPos+1)
+	args = append(args, filter.Limit, filter.Offset)
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("get tickets: %w", err)
+	}
+	defer rows.Close()
+
+	tickets := make([]domain.Ticket, 0, filter.Limit)
+	for rows.Next() {
+		var ticket domain.Ticket
+		if err := rows.Scan(
+			&ticket.ID,
+			&ticket.Title,
+			&ticket.Description,
+			&ticket.CreatedBy,
+			&ticket.AssignedTo,
+			&ticket.PriorityID,
+			&ticket.Priority,
+			&ticket.StatusID,
+			&ticket.Status,
+			&ticket.CreatedAt,
+			&ticket.UpdatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan ticket: %w", err)
+		}
+
+		tickets = append(tickets, ticket)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate tickets: %w", err)
+	}
+
+	return tickets, nil
+}
+
+func (r *ticketRepository) Count(ctx context.Context, filter domain.TicketFilter) (int, error) {
+	where := []string{}
+	args := []any{}
+	argPos := 1
+
+	if filter.CreatedByUser != nil {
+		where = append(where, fmt.Sprintf("created_by = $%d", argPos))
+		args = append(args, *filter.CreatedByUser)
+	}
+
+	query := "SELECT COUNT(*) FROM tickets"
+	if len(where) > 0 {
+		query += " WHERE " + strings.Join(where, " AND ")
+	}
+
+	var count int
+	err := r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count tickets: %w", err)
+	}
+
+	return count, nil
+}
+
+func (r *ticketRepository) Update(ctx context.Context, ticket *domain.Ticket) error {
+	query := `
+		UPDATE tickets
+		SET
+			title = $1,
+			description = $2,
+			assigned_to = $3,
+			priority_id = $4,
+			status_id = $5,
+			updated_at = NOW()
+		WHERE id = $6
+		RETURNING updated_at
+	`
+
+	err := r.pool.QueryRow(
+		ctx,
+		query,
+		ticket.Title,
+		ticket.Description,
+		ticket.AssignedTo,
+		ticket.PriorityID,
+		ticket.StatusID,
+		ticket.ID,
+	).Scan(&ticket.UpdatedAt)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("ticket with id %d not found", ticket.ID)
+		}
+		return fmt.Errorf("update ticket: %w", err)
+	}
+
+	return nil
+}
+
+func (r *ticketRepository) Delete(ctx context.Context, id int) error {
+	result, err := r.pool.Exec(ctx, "DELETE FROM tickets WHERE id = $1", id)
+	if err != nil {
+		return fmt.Errorf("delete ticket: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return fmt.Errorf("ticket with id %d not found", id)
+	}
+
+	return nil
+}
