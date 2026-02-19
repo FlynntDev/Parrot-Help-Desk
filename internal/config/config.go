@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/FlynntDev/Parrot-Help-Desk/pkg/logger"
 	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
 )
@@ -62,9 +61,8 @@ func LoadConfig() (*Config, error) {
 	}
 
 	if env == envLocal {
-		if err := godotenv.Load(".env.local"); err != nil {
-			logger.Warn("failed to load .env.local", err)
-		}
+		// Local env file is optional for development setup.
+		_ = godotenv.Load(".env.local")
 	}
 
 	cfgName := "config.local"

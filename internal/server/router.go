@@ -7,45 +7,38 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-//
-// Контракты регистрации маршрутов
-//
-
-// PublicRoute — публичные маршруты (например /auth/*)
+// PublicRoute registers public endpoints.
 type PublicRoute interface {
 	RegisterPublicRoutes(r chi.Router)
 }
 
-// ProtectedRoute — защищённые маршруты (JWT обязателен)
+// ProtectedRoute registers protected endpoints.
 type ProtectedRoute interface {
 	RegisterProtectedRoutes(r chi.Router)
 }
 
-// RouterConfig — зависимости роутера
+// RouterConfig contains router dependencies.
 type RouterConfig struct {
 	AuthMiddleware func(http.Handler) http.Handler
 }
 
-// NewRouter — главный HTTP router приложения
+// NewRouter builds the main HTTP router.
 func NewRouter(
 	cfg RouterConfig,
 	modules ...any,
 ) chi.Router {
-
 	r := chi.NewRouter()
 
-	// Глобальные middleware
-	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
+	// Global middleware.
+	r.Use(middleware.RequestID)
+	r.Use(recovererMiddleware())
+	r.Use(errorOnlyRequestLogger())
 
 	for _, m := range modules {
-
-		// Публичные маршруты
 		if pub, ok := m.(PublicRoute); ok {
 			pub.RegisterPublicRoutes(r)
 		}
 
-		// Защищённые маршруты
 		if prot, ok := m.(ProtectedRoute); ok {
 			r.Group(func(r chi.Router) {
 				r.Use(cfg.AuthMiddleware)
