@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/config"
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/db"
@@ -37,9 +36,6 @@ type App struct {
 }
 
 func New(cfg *config.Config) (*App, error) {
-	// ---------- Logger ----------
-	logger.Init(time.Now().Format("02_01_2006") + ".log")
-
 	// ---------- Database ----------
 	pool, err := db.NewPostgres(cfg.Postgres)
 	if err != nil {

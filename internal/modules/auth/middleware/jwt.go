@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	authDomain "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/domain"
-	"github.com/golang-jwt/jwt/v4"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 func JWT(secret string) func(http.Handler) http.Handler {
