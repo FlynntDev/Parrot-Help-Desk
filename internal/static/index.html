@@ -1087,17 +1087,29 @@ document.addEventListener('DOMContentLoaded', function () {
         return response;
     }
 
-    function mapPriorityClass(priority) {
-        const value = String(priority || '').toLowerCase();
-        if (value === 'high') return 'priority-high';
-        if (value === 'medium') return 'priority-medium';
+    function normalizePriority(priority, priorityID) {
+        const value = String(priority || '').toLowerCase().trim();
+        if (value === 'high' || value === 'hight') return 'high';
+        if (value === 'medium') return 'medium';
+        if (value === 'low') return 'low';
+
+        const numericID = Number(priorityID);
+        if (numericID === 3) return 'high';
+        if (numericID === 2) return 'medium';
+        return 'low';
+    }
+
+    function mapPriorityClass(priority, priorityID) {
+        const normalized = normalizePriority(priority, priorityID);
+        if (normalized === 'high') return 'priority-high';
+        if (normalized === 'medium') return 'priority-medium';
         return 'priority-low';
     }
 
-    function mapPriorityText(priority) {
-        const value = String(priority || '').toLowerCase();
-        if (value === 'high') return 'Высокий';
-        if (value === 'medium') return 'Средний';
+    function mapPriorityText(priority, priorityID) {
+        const normalized = normalizePriority(priority, priorityID);
+        if (normalized === 'high') return 'Высокий';
+        if (normalized === 'medium') return 'Средний';
         return 'Низкий';
     }
 
@@ -1141,7 +1153,7 @@ document.addEventListener('DOMContentLoaded', function () {
             '<div class="ticket-modal-row"><div class="ticket-modal-label">ID</div><div class="ticket-modal-value">#' + escapeHtml(ticket.id) + '</div></div>' +
             '<div class="ticket-modal-row"><div class="ticket-modal-label">Тема</div><div class="ticket-modal-value">' + escapeHtml(ticket.title) + '</div></div>' +
             '<div class="ticket-modal-row"><div class="ticket-modal-label">Описание</div><div class="ticket-modal-value">' + escapeHtml(ticket.description || 'Без описания') + '</div></div>' +
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">Приоритет</div><div class="ticket-modal-value">' + mapPriorityText(ticket.priority) + '</div></div>' +
+            '<div class="ticket-modal-row"><div class="ticket-modal-label">Приоритет</div><div class="ticket-modal-value">' + mapPriorityText(ticket.priority, ticket.priority_id) + '</div></div>' +
             '<div class="ticket-modal-row"><div class="ticket-modal-label">Статус</div><div class="ticket-modal-value">' + mapStatusText(ticket.status) + '</div></div>' +
             '<div class="ticket-modal-row"><div class="ticket-modal-label">Создатель</div><div class="ticket-modal-value">' + escapeHtml(createdByName) + '</div></div>' +
             '<div class="ticket-modal-row"><div class="ticket-modal-label">Исполнитель</div><div class="ticket-modal-value">' + escapeHtml(assignedTo) + '</div></div>' +
@@ -1165,7 +1177,7 @@ document.addEventListener('DOMContentLoaded', function () {
             row.innerHTML =
                 '<td class="ticket-id">#' + ticket.id + '</td>' +
                 '<td>' + escapeHtml(ticket.title) + '</td>' +
-                '<td><span class="ticket-priority ' + mapPriorityClass(ticket.priority) + '">' + mapPriorityText(ticket.priority) + '</span></td>' +
+                '<td><span class="ticket-priority ' + mapPriorityClass(ticket.priority, ticket.priority_id) + '">' + mapPriorityText(ticket.priority, ticket.priority_id) + '</span></td>' +
                 '<td><span class="ticket-status ' + mapStatusClass(ticket.status) + '">' + mapStatusText(ticket.status) + '</span></td>' +
                 '<td class="text-muted">' + formatDate(ticket.created_at) + '</td>' +
                 '<td><div class="ticket-actions"><button class="action-btn" data-ticket-id="' + ticket.id + '" title="Просмотреть"><i class="fas fa-eye"></i></button></div></td>';
