@@ -1017,8 +1017,8 @@
         
         <div class="user-menu">
             <button class="user-btn">
-                <div class="user-avatar" id="userAvatar">ИИ</div>
-                <span id="userName">Иван Иванов</span>
+                <div class="user-avatar" id="userAvatar">••</div>
+                <span id="userName">Загрузка...</span>
                 <i class="fas fa-chevron-down"></i>
             </button>
             
@@ -1045,12 +1045,12 @@
         <!-- Заголовок и быстрые действия -->
         <div class="dashboard-header">
             <div class="welcome-section">
-                <h1 id="welcomeMessage">Добро пожаловать, Иван!</h1>
+                <h1 id="welcomeMessage">Добро пожаловать!</h1>
                 <p>Панель управления системой поддержки</p>
             </div>
             
             <div class="quick-actions">
-                <a href="/tickets/new" class="btn btn-primary">
+                <a href="/tickets/new" class="btn btn-primary" id="createTicketBtn">
                     <i class="fas fa-plus-circle"></i>
                     Новая заявка
                 </a>
@@ -1066,7 +1066,7 @@
             <div class="stat-card">
                 <div class="stat-header">
                     <div>
-                        <div class="stat-value" id="openTickets">12</div>
+                        <div class="stat-value" id="openTickets">—</div>
                         <div class="stat-label">Открытые заявки</div>
                     </div>
                     <div class="stat-icon icon-open">
@@ -1078,7 +1078,7 @@
             <div class="stat-card">
                 <div class="stat-header">
                     <div>
-                        <div class="stat-value" id="inProgressTickets">8</div>
+                        <div class="stat-value" id="inProgressTickets">—</div>
                         <div class="stat-label">В работе</div>
                     </div>
                     <div class="stat-icon icon-in-progress">
@@ -1090,7 +1090,7 @@
             <div class="stat-card">
                 <div class="stat-header">
                     <div>
-                        <div class="stat-value" id="resolvedTickets">42</div>
+                        <div class="stat-value" id="resolvedTickets">—</div>
                         <div class="stat-label">Решено</div>
                     </div>
                     <div class="stat-icon icon-resolved">
@@ -1102,7 +1102,7 @@
             <div class="stat-card">
                 <div class="stat-header">
                     <div>
-                        <div class="stat-value" id="assignedTickets">5</div>
+                        <div class="stat-value" id="assignedTickets">—</div>
                         <div class="stat-label">Назначено вам</div>
                     </div>
                     <div class="stat-icon icon-assigned">
@@ -1280,6 +1280,7 @@
                             <option value="2">Средний</option>
                             <option value="3">Высокий</option>
                         </select>
+                        <div class="ticket-edit-note" id="editTicketPriorityNote" hidden>Пользователь не может менять приоритет заявки.</div>
                     </div>
 
                     <div class="ticket-edit-field">
@@ -1305,6 +1306,47 @@
                     <div class="ticket-edit-actions">
                         <button type="button" class="ticket-edit-btn ticket-edit-btn-secondary" id="editTicketCancelBtn">Отмена</button>
                         <button type="submit" class="ticket-edit-btn ticket-edit-btn-primary" id="editTicketSubmitBtn">Сохранить</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="ticket-modal-overlay" id="createTicketModalOverlay" aria-hidden="true">
+        <div class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="createTicketModalTitle">
+            <div class="ticket-modal-header">
+                <h3 class="ticket-modal-title" id="createTicketModalTitle">Новая заявка</h3>
+                <button class="ticket-modal-close" id="createTicketModalCloseBtn" type="button" aria-label="Закрыть">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="ticket-modal-body">
+                <form id="createTicketForm" class="ticket-edit-form" novalidate>
+                    <div class="ticket-edit-field">
+                        <label class="ticket-modal-label" for="createTicketTitle">Тема</label>
+                        <input class="ticket-edit-input" type="text" id="createTicketTitle" name="title" minlength="3" required>
+                    </div>
+
+                    <div class="ticket-edit-field">
+                        <label class="ticket-modal-label" for="createTicketDescription">Описание</label>
+                        <textarea class="ticket-edit-textarea" id="createTicketDescription" name="description" minlength="5" required></textarea>
+                    </div>
+
+                    <div class="ticket-edit-field">
+                        <label class="ticket-modal-label" for="createTicketPriority">Приоритет</label>
+                        <select class="ticket-edit-select" id="createTicketPriority" name="priority_id" required>
+                            <option value="1">Низкий</option>
+                            <option value="2">Средний</option>
+                            <option value="3">Высокий</option>
+                        </select>
+                        <div class="ticket-edit-note" id="createTicketPriorityNote" hidden>Для пользователя при создании заявки доступен только средний приоритет.</div>
+                    </div>
+
+                    <div id="createTicketError" class="ticket-edit-error" role="alert" aria-live="polite"></div>
+
+                    <div class="ticket-edit-actions">
+                        <button type="button" class="ticket-edit-btn ticket-edit-btn-secondary" id="createTicketCancelBtn">Отмена</button>
+                        <button type="submit" class="ticket-edit-btn ticket-edit-btn-primary" id="createTicketSubmitBtn">Создать</button>
                     </div>
                 </form>
             </div>
@@ -1349,8 +1391,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const editTicketStatusInput = document.getElementById('editTicketStatus');
     const editTicketAssigneeField = document.getElementById('editTicketAssigneeField');
     const editTicketAssigneeInput = document.getElementById('editTicketAssignee');
+    const editTicketPriorityNote = document.getElementById('editTicketPriorityNote');
     const editTicketErrorEl = document.getElementById('editTicketError');
     const editTicketSubmitBtn = document.getElementById('editTicketSubmitBtn');
+    const createTicketModalOverlay = document.getElementById('createTicketModalOverlay');
+    const createTicketModalCloseBtn = document.getElementById('createTicketModalCloseBtn');
+    const createTicketCancelBtn = document.getElementById('createTicketCancelBtn');
+    const createTicketForm = document.getElementById('createTicketForm');
+    const createTicketTitleInput = document.getElementById('createTicketTitle');
+    const createTicketDescriptionInput = document.getElementById('createTicketDescription');
+    const createTicketPriorityInput = document.getElementById('createTicketPriority');
+    const createTicketPriorityNote = document.getElementById('createTicketPriorityNote');
+    const createTicketErrorEl = document.getElementById('createTicketError');
+    const createTicketSubmitBtn = document.getElementById('createTicketSubmitBtn');
+    const createTicketBtn = document.getElementById('createTicketBtn');
     const ticketsSectionTitleEl = document.getElementById('ticketsSectionTitle');
     const ticketsViewToggleLink = document.getElementById('ticketsViewToggleLink');
     const ticketsViewToggleBtn = document.getElementById('ticketsViewToggleBtn');
@@ -1371,6 +1425,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const TICKETS_PAGE_SIZE = 10;
     const TICKETS_AUTO_REFRESH_MS = 30000;
     const TICKETS_OVERDUE_HOURS = 48;
+    const USER_DEFAULT_PRIORITY_ID = 2;
 
     const ticketsState = {
         mode: TICKETS_MODE_RECENT,
@@ -1441,6 +1496,10 @@ document.addEventListener('DOMContentLoaded', function () {
     function canEditAssignee(session) {
         const role = normalizeRole(session && session.role);
         return role === 'support' || role === 'admin';
+    }
+
+    function canManageTicketPriority(session) {
+        return canEditAssignee(session);
     }
 
     function canEditTickets(session, ticket) {
@@ -1580,13 +1639,70 @@ document.addEventListener('DOMContentLoaded', function () {
         editTicketSubmitBtn.textContent = isLoading ? 'Сохранение...' : 'Сохранить';
     }
 
+    function setCreateTicketError(message) {
+        if (createTicketErrorEl) {
+            createTicketErrorEl.textContent = message || '';
+        }
+    }
+
+    function setCreateTicketFormLoading(isLoading) {
+        if (!createTicketForm || !createTicketSubmitBtn) {
+            return;
+        }
+
+        Array.from(createTicketForm.elements).forEach(function (element) {
+            element.disabled = Boolean(isLoading);
+        });
+
+        createTicketSubmitBtn.textContent = isLoading ? 'Создание...' : 'Создать';
+    }
+
+    function applyEditPriorityAccess(session) {
+        const allowPriorityEdit = canManageTicketPriority(session);
+        if (editTicketPriorityInput) {
+            editTicketPriorityInput.disabled = !allowPriorityEdit;
+        }
+        if (editTicketPriorityNote) {
+            editTicketPriorityNote.hidden = allowPriorityEdit;
+        }
+    }
+
+    function applyCreatePriorityAccess(session) {
+        const allowPriorityEdit = canManageTicketPriority(session);
+        if (createTicketPriorityInput) {
+            if (!allowPriorityEdit) {
+                createTicketPriorityInput.value = String(USER_DEFAULT_PRIORITY_ID);
+            }
+            createTicketPriorityInput.disabled = !allowPriorityEdit;
+        }
+        if (createTicketPriorityNote) {
+            createTicketPriorityNote.hidden = allowPriorityEdit;
+        }
+    }
+
+    function setStatsLoading() {
+        document.getElementById('openTickets').textContent = '—';
+        document.getElementById('inProgressTickets').textContent = '—';
+        document.getElementById('resolvedTickets').textContent = '—';
+        document.getElementById('assignedTickets').textContent = '—';
+    }
+
+    function initializeDashboardUI() {
+        setStatsLoading();
+
+        userNameEl.textContent = 'Загрузка...';
+        userAvatarEl.textContent = '••';
+        welcomeMessageEl.textContent = 'Добро пожаловать!';
+    }
+
     function setUserUI(session) {
-        const email = session.email || 'user@helpdesk.local';
-        const displayName = (session.name && session.name.trim()) || email.split('@')[0];
+        const email = String(session && session.email || '').trim();
+        const displayName = String(session && session.name || '').trim() || (email ? email.split('@')[0] : 'Пользователь');
         const firstName = displayName.split(' ')[0];
-        const role = session.role ? ' (' + session.role + ')' : '';
+        const roleName = String(session && session.role || '').trim();
+        const role = roleName ? ' (' + roleName + ')' : '';
         userNameEl.textContent = displayName + role;
-        userAvatarEl.textContent = (displayName[0] || 'U').toUpperCase();
+        userAvatarEl.textContent = (displayName[0] || 'П').toUpperCase();
         welcomeMessageEl.textContent = 'Добро пожаловать, ' + firstName + '!';
     }
 
@@ -1772,8 +1888,31 @@ document.addEventListener('DOMContentLoaded', function () {
             editTicketAssigneeInput.innerHTML = '<option value="">Не назначен</option>';
             editTicketAssigneeInput.disabled = false;
         }
+        if (editTicketPriorityInput) {
+            editTicketPriorityInput.disabled = false;
+        }
+        if (editTicketPriorityNote) {
+            editTicketPriorityNote.hidden = true;
+        }
         setTicketEditError('');
         setTicketEditFormLoading(false);
+    }
+
+    function closeCreateTicketModal() {
+        createTicketModalOverlay.classList.remove('is-open');
+        createTicketModalOverlay.setAttribute('aria-hidden', 'true');
+        if (createTicketForm) {
+            createTicketForm.reset();
+        }
+        if (createTicketPriorityInput) {
+            createTicketPriorityInput.value = String(USER_DEFAULT_PRIORITY_ID);
+            createTicketPriorityInput.disabled = false;
+        }
+        if (createTicketPriorityNote) {
+            createTicketPriorityNote.hidden = true;
+        }
+        setCreateTicketError('');
+        setCreateTicketFormLoading(false);
     }
 
     function openTicketModal(ticket) {
@@ -1823,6 +1962,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         setTicketEditError('');
         setTicketEditFormLoading(false);
+        applyEditPriorityAccess(session);
 
         editTicketModalOverlay.classList.add('is-open');
         editTicketModalOverlay.setAttribute('aria-hidden', 'false');
@@ -1850,15 +1990,36 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    function openCreateTicketModal(session) {
+        if (!createTicketModalOverlay || !createTicketForm) {
+            return;
+        }
+
+        createTicketForm.reset();
+        if (createTicketPriorityInput) {
+            createTicketPriorityInput.value = String(USER_DEFAULT_PRIORITY_ID);
+        }
+        setCreateTicketError('');
+        setCreateTicketFormLoading(false);
+        applyCreatePriorityAccess(session);
+
+        createTicketModalOverlay.classList.add('is-open');
+        createTicketModalOverlay.setAttribute('aria-hidden', 'false');
+
+        if (createTicketTitleInput) {
+            createTicketTitleInput.focus();
+        }
+    }
+
     async function submitTicketEditForm(ticketID, session) {
         if (!canEditTickets(session)) {
             setTicketEditError('Недостаточно прав');
             return false;
         }
 
+        const allowPriorityEdit = canManageTicketPriority(session);
         const title = editTicketTitleInput.value.trim();
         const description = editTicketDescriptionInput.value.trim();
-        const priorityID = Number(editTicketPriorityInput.value);
         const statusID = Number(editTicketStatusInput.value);
 
         if (title.length < 3) {
@@ -1869,10 +2030,6 @@ document.addEventListener('DOMContentLoaded', function () {
             setTicketEditError('Описание должно содержать минимум 5 символов');
             return false;
         }
-        if (!allowedPriorityIDs.includes(priorityID)) {
-            setTicketEditError('Некорректный приоритет');
-            return false;
-        }
         if (!allowedStatusIDs.includes(statusID)) {
             setTicketEditError('Некорректный статус');
             return false;
@@ -1881,9 +2038,17 @@ document.addEventListener('DOMContentLoaded', function () {
         const requestBody = {
             title: title,
             description: description,
-            priority_id: priorityID,
             status_id: statusID
         };
+
+        if (allowPriorityEdit) {
+            const priorityID = Number(editTicketPriorityInput.value);
+            if (!allowedPriorityIDs.includes(priorityID)) {
+                setTicketEditError('Некорректный приоритет');
+                return false;
+            }
+            requestBody.priority_id = priorityID;
+        }
 
         if (canEditAssignee(session) && !editTicketAssigneeField.hidden) {
             const assignedToValue = String(editTicketAssigneeInput.value || '').trim();
@@ -1921,6 +2086,63 @@ document.addEventListener('DOMContentLoaded', function () {
             return false;
         } finally {
             setTicketEditFormLoading(false);
+            applyEditPriorityAccess(session);
+        }
+    }
+
+    async function submitCreateTicketForm(session) {
+        const allowPriorityEdit = canManageTicketPriority(session);
+        const title = String(createTicketTitleInput && createTicketTitleInput.value || '').trim();
+        const description = String(createTicketDescriptionInput && createTicketDescriptionInput.value || '').trim();
+
+        if (title.length < 3) {
+            setCreateTicketError('Тема должна содержать минимум 3 символа');
+            return false;
+        }
+
+        if (description.length < 5) {
+            setCreateTicketError('Описание должно содержать минимум 5 символов');
+            return false;
+        }
+
+        const priorityID = allowPriorityEdit
+            ? Number(createTicketPriorityInput && createTicketPriorityInput.value)
+            : USER_DEFAULT_PRIORITY_ID;
+
+        if (!allowedPriorityIDs.includes(priorityID)) {
+            setCreateTicketError('Некорректный приоритет');
+            return false;
+        }
+
+        setCreateTicketError('');
+        setCreateTicketFormLoading(true);
+
+        try {
+            await apiRequest('/tickets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: title,
+                    description: description,
+                    priority_id: priorityID
+                })
+            });
+
+            closeCreateTicketModal();
+            await loadTickets(session);
+            return true;
+        } catch (error) {
+            if (error && error.status === 403) {
+                setCreateTicketError('Недостаточно прав');
+            } else if (error && error.status === 400) {
+                setCreateTicketError(error.message || 'Ошибка валидации');
+            } else {
+                setCreateTicketError('Не удалось создать заявку. Попробуйте снова.');
+            }
+            return false;
+        } finally {
+            setCreateTicketFormLoading(false);
+            applyCreatePriorityAccess(session);
         }
     }
 
@@ -2231,31 +2453,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    async function createTicket() {
-        const title = window.prompt('Тема новой заявки:');
-        if (!title) return;
-
-        const description = window.prompt('Описание проблемы:');
-        if (!description) return;
-
-        const priorityInput = window.prompt('Приоритет: 1 - low, 2 - medium, 3 - high', '2');
-        const priorityID = Number(priorityInput);
-        if (![1, 2, 3].includes(priorityID)) {
-            alert('Некорректный приоритет. Используйте 1, 2 или 3.');
-            return;
-        }
-
-        await apiRequest('/tickets', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                title: title.trim(),
-                description: description.trim(),
-                priority_id: priorityID
-            })
-        });
-    }
-
     function toggleTicketsMode() {
         const nextMode = ticketsState.mode === TICKETS_MODE_RECENT ? TICKETS_MODE_ALL : TICKETS_MODE_RECENT;
         setTicketsMode(nextMode);
@@ -2379,19 +2576,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     async function setupActions(session) {
-        const primaryAction = document.querySelector('.quick-actions .btn-primary');
+        const primaryAction = createTicketBtn || document.querySelector('.quick-actions .btn-primary');
         const secondaryAction = document.querySelector('.quick-actions .btn-secondary');
 
         if (primaryAction) {
             primaryAction.setAttribute('href', '#');
-            primaryAction.addEventListener('click', async function (event) {
+            primaryAction.addEventListener('click', function (event) {
                 event.preventDefault();
-                try {
-                    await createTicket();
-                    await loadTickets(session);
-                } catch (error) {
-                    alert(error.message || 'Не удалось создать тикет');
-                }
+                openCreateTicketModal(session);
             });
         }
 
@@ -2440,7 +2632,13 @@ document.addEventListener('DOMContentLoaded', function () {
         localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session));
     }
 
+    initializeDashboardUI();
+
     function closeActiveModal() {
+        if (createTicketModalOverlay.classList.contains('is-open')) {
+            closeCreateTicketModal();
+            return;
+        }
         if (editTicketModalOverlay.classList.contains('is-open')) {
             closeEditTicketModal();
             return;
@@ -2453,6 +2651,8 @@ document.addEventListener('DOMContentLoaded', function () {
     ticketModalCloseBtn.addEventListener('click', closeTicketModal);
     editTicketModalCloseBtn.addEventListener('click', closeEditTicketModal);
     editTicketCancelBtn.addEventListener('click', closeEditTicketModal);
+    createTicketModalCloseBtn.addEventListener('click', closeCreateTicketModal);
+    createTicketCancelBtn.addEventListener('click', closeCreateTicketModal);
 
     ticketModalOverlay.addEventListener('click', function (event) {
         if (event.target === ticketModalOverlay) {
@@ -2466,6 +2666,12 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    createTicketModalOverlay.addEventListener('click', function (event) {
+        if (event.target === createTicketModalOverlay) {
+            closeCreateTicketModal();
+        }
+    });
+
     editTicketForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         const ticketID = Number(editTicketIdInput.value);
@@ -2475,6 +2681,11 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         await submitTicketEditForm(ticketID, session);
+    });
+
+    createTicketForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        await submitCreateTicketForm(session);
     });
 
     document.addEventListener('keydown', function (event) {

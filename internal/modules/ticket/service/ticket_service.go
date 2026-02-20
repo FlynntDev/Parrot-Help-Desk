@@ -19,6 +19,8 @@ type TicketService struct {
 	repo repository.TicketRepository
 }
 
+const userDefaultPriorityID = 2
+
 func NewTicketService(repo repository.TicketRepository) *TicketService {
 	return &TicketService{repo: repo}
 }
@@ -26,14 +28,28 @@ func NewTicketService(repo repository.TicketRepository) *TicketService {
 func (s *TicketService) CreateTicket(
 	ctx context.Context,
 	userID int,
+	role string,
 	req domain.CreateTicketRequest,
 ) (*domain.Ticket, error) {
+	normalizedRole := strings.ToLower(strings.TrimSpace(role))
+	priorityID := req.PriorityID
+	assignedTo := req.AssignedTo
+
+	switch normalizedRole {
+	case authDomain.RoleUser:
+		priorityID = userDefaultPriorityID
+		assignedTo = nil
+	case authDomain.RoleSupport, authDomain.RoleAdmin:
+	default:
+		return nil, ErrAccessDenied
+	}
+
 	ticket := &domain.Ticket{
 		Title:       req.Title,
 		Description: req.Description,
 		CreatedBy:   userID,
-		AssignedTo:  req.AssignedTo,
-		PriorityID:  req.PriorityID,
+		AssignedTo:  assignedTo,
+		PriorityID:  priorityID,
 	}
 
 	if err := s.repo.Create(ctx, ticket); err != nil {
@@ -129,12 +145,16 @@ func (s *TicketService) UpdateTicket(
 		return nil, ErrTicketNotFound
 	}
 
-	switch role {
+	normalizedRole := strings.ToLower(strings.TrimSpace(role))
+	switch normalizedRole {
 	case authDomain.RoleUser:
 		if existing.CreatedBy != userID {
 			return nil, ErrAccessDenied
 		}
 		if req.AssignedTo != nil {
+			return nil, ErrAccessDenied
+		}
+		if req.PriorityID != nil {
 			return nil, ErrAccessDenied
 		}
 	case authDomain.RoleSupport, authDomain.RoleAdmin:

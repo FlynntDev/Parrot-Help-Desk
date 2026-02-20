@@ -57,8 +57,12 @@ func (h *TicketHandler) CreateTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ticket, err := h.service.CreateTicket(r.Context(), user.ID, req)
+	ticket, err := h.service.CreateTicket(r.Context(), user.ID, user.Role, req)
 	if err != nil {
+		if err == service.ErrAccessDenied {
+			http.Error(w, "access denied", http.StatusForbidden)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
