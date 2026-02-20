@@ -120,3 +120,15 @@ func (s *UserService) GetUsers(ctx context.Context, limit, offset int) ([]domain
 func (s *UserService) CountUsers(ctx context.Context) (int, error) {
 	return s.userRepo.CountUsers(ctx)
 }
+
+func (s *UserService) GetUsersByRoles(
+	ctx context.Context,
+	roles []string,
+	limit, offset int,
+) ([]domain.UserWithRole, error) {
+	return s.userRepo.GetUsersByRoles(ctx, roles, limit, offset)
+}
+
+func (s *UserService) CountUsersByRoles(ctx context.Context, roles []string) (int, error) {
+	return s.userRepo.CountUsersByRoles(ctx, roles)
+}

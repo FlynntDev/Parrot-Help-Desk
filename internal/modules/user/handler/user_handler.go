@@ -24,6 +24,7 @@ func NewUserHandler(userService *service.UserService) *UserHandler {
 func (h *UserHandler) RegisterProtectedRoutes(r chi.Router) {
 	r.Route("/users", func(r chi.Router) {
 		r.Get("/me", h.GetMe)
+		r.With(middleware.RequireRole(authDomain.RoleSupport, authDomain.RoleAdmin)).Get("/agents", h.GetAgentUsers)
 
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RequireRole(authDomain.RoleAdmin))
@@ -181,6 +182,54 @@ func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 
 	// Получаем общее количество для пагинации
 	total, err := h.userService.CountUsers(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	response := map[string]interface{}{
+		"users":  users,
+		"total":  total,
+		"limit":  limit,
+		"offset": offset,
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	json.NewEncoder(w).Encode(response)
+}
+
+func (h *UserHandler) GetAgentUsers(w http.ResponseWriter, r *http.Request) {
+	limitStr := r.URL.Query().Get("limit")
+	offsetStr := r.URL.Query().Get("offset")
+
+	limit := 50
+	offset := 0
+
+	if limitStr != "" {
+		if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
+			if l > 200 {
+				limit = 200
+			} else {
+				limit = l
+			}
+		}
+	}
+
+	if offsetStr != "" {
+		if o, err := strconv.Atoi(offsetStr); err == nil && o >= 0 {
+			offset = o
+		}
+	}
+
+	roles := []string{authDomain.RoleSupport, authDomain.RoleAdmin}
+
+	users, err := h.userService.GetUsersByRoles(r.Context(), roles, limit, offset)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	total, err := h.userService.CountUsersByRoles(r.Context(), roles)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
