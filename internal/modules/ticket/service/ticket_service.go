@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 
 	authDomain "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/domain"
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/domain"
@@ -69,16 +70,38 @@ func (s *TicketService) GetTickets(
 	ctx context.Context,
 	userID int,
 	role string,
-	limit int,
-	offset int,
+	req domain.TicketListRequest,
 ) ([]domain.Ticket, int, error) {
 	filter := domain.TicketFilter{
-		Limit:  limit,
-		Offset: offset,
+		Limit:        req.Limit,
+		Offset:       req.Offset,
+		SearchQuery:  req.SearchQuery,
+		SortBy:       req.SortBy,
+		SortOrder:    req.SortOrder,
+		OverdueHours: req.OverdueHours,
 	}
 
-	if role == authDomain.RoleUser {
+	normalizedRole := strings.ToLower(strings.TrimSpace(role))
+	if normalizedRole == authDomain.RoleUser {
 		filter.CreatedByUser = &userID
+	}
+
+	switch strings.ToLower(strings.TrimSpace(req.Scope)) {
+	case domain.TicketScopeMy:
+		filter.CreatedByUser = &userID
+	case domain.TicketScopeAssigned:
+		filter.AssignedToUser = &userID
+	case domain.TicketScopeOverdue:
+		filter.OnlyOverdue = true
+	case domain.TicketScopeOpen:
+		filter.OnlyOpen = true
+	case domain.TicketScopeClosed:
+		filter.OnlyClosed = true
+	default:
+	}
+
+	if filter.OnlyOverdue && filter.OverdueHours <= 0 {
+		filter.OverdueHours = 48
 	}
 
 	tickets, err := s.repo.GetMany(ctx, filter)
