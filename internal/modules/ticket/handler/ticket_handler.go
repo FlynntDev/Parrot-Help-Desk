@@ -32,7 +32,7 @@ func (h *TicketHandler) RegisterProtectedRoutes(r chi.Router) {
 
 		r.Route("/{id}", func(r chi.Router) {
 			r.Get("/", h.GetTicketByID)
-			r.With(authMiddleware.RequireRole(authDomain.RoleSupport, authDomain.RoleAdmin)).Patch("/", h.UpdateTicket)
+			r.Patch("/", h.UpdateTicket)
 			r.With(authMiddleware.RequireRole(authDomain.RoleSupport, authDomain.RoleAdmin)).Delete("/", h.DeleteTicket)
 		})
 	})
@@ -137,6 +137,12 @@ func (h *TicketHandler) GetTickets(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *TicketHandler) UpdateTicket(w http.ResponseWriter, r *http.Request) {
+	user, ok := authMiddleware.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
 	id, err := strconv.Atoi(chi.URLParam(r, "id"))
 	if err != nil {
 		http.Error(w, "invalid ticket id", http.StatusBadRequest)
@@ -154,10 +160,14 @@ func (h *TicketHandler) UpdateTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ticket, err := h.service.UpdateTicket(r.Context(), id, req)
+	ticket, err := h.service.UpdateTicket(r.Context(), user.ID, user.Role, id, req)
 	if err != nil {
 		if err == service.ErrTicketNotFound {
 			http.Error(w, "ticket not found", http.StatusNotFound)
+			return
+		}
+		if err == service.ErrAccessDenied {
+			http.Error(w, "access denied", http.StatusForbidden)
 			return
 		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)

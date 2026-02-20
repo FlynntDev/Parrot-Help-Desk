@@ -96,12 +96,27 @@ func (s *TicketService) GetTickets(
 
 func (s *TicketService) UpdateTicket(
 	ctx context.Context,
+	userID int,
+	role string,
 	ticketID int,
 	req domain.UpdateTicketRequest,
 ) (*domain.Ticket, error) {
 	existing, err := s.repo.GetByID(ctx, ticketID)
 	if err != nil {
 		return nil, ErrTicketNotFound
+	}
+
+	switch role {
+	case authDomain.RoleUser:
+		if existing.CreatedBy != userID {
+			return nil, ErrAccessDenied
+		}
+		if req.AssignedTo != nil {
+			return nil, ErrAccessDenied
+		}
+	case authDomain.RoleSupport, authDomain.RoleAdmin:
+	default:
+		return nil, ErrAccessDenied
 	}
 
 	if req.Title != nil {

@@ -18,6 +18,8 @@ type UserRepository interface {
 	DeleteUser(ctx context.Context, id int) error
 	GetUsers(ctx context.Context, limit, offset int) ([]domain.UserWithRole, error)
 	CountUsers(ctx context.Context) (int, error)
+	GetUsersByRoles(ctx context.Context, roles []string, limit, offset int) ([]domain.UserWithRole, error)
+	CountUsersByRoles(ctx context.Context, roles []string) (int, error)
 }
 
 type userRepository struct {
@@ -195,6 +197,67 @@ func (r *userRepository) CountUsers(ctx context.Context) (int, error) {
 	err := r.pool.QueryRow(ctx, query).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("ошибка подсчета пользователей: %w", err)
+	}
+
+	return count, nil
+}
+
+func (r *userRepository) GetUsersByRoles(ctx context.Context, roles []string, limit, offset int) ([]domain.UserWithRole, error) {
+	query := `
+		SELECT 
+			u.id, u.email, u.password, u.name, u.role_id,
+			r.name as role_name, u.created_at, u.updated_at
+		FROM users u
+		JOIN roles r ON u.role_id = r.id
+		WHERE r.name = ANY($1::text[])
+		ORDER BY u.id
+		LIMIT $2 OFFSET $3
+	`
+
+	rows, err := r.pool.Query(ctx, query, roles, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("РѕС€РёР±РєР° РїСЂРё РїРѕР»СѓС‡РµРЅРёРё СЃРїРёСЃРєР° РїРѕР»СЊР·РѕРІР°С‚РµР»РµР№ РїРѕ СЂРѕР»СЏРј: %w", err)
+	}
+	defer rows.Close()
+
+	var users []domain.UserWithRole
+	for rows.Next() {
+		var user domain.UserWithRole
+		err := rows.Scan(
+			&user.ID,
+			&user.Email,
+			&user.Password,
+			&user.Name,
+			&user.RoleID,
+			&user.RoleName,
+			&user.CreatedAt,
+			&user.UpdatedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("РѕС€РёР±РєР° СЃРєР°РЅРёСЂРѕРІР°РЅРёСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ: %w", err)
+		}
+		users = append(users, user)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("РѕС€РёР±РєР° РїСЂРё РёС‚РµСЂР°С†РёРё РїРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏРј: %w", err)
+	}
+
+	return users, nil
+}
+
+func (r *userRepository) CountUsersByRoles(ctx context.Context, roles []string) (int, error) {
+	query := `
+		SELECT COUNT(*)
+		FROM users u
+		JOIN roles r ON u.role_id = r.id
+		WHERE r.name = ANY($1::text[])
+	`
+
+	var count int
+	err := r.pool.QueryRow(ctx, query, roles).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("РѕС€РёР±РєР° РїРѕРґСЃС‡РµС‚Р° РїРѕР»СЊР·РѕРІР°С‚РµР»РµР№ РїРѕ СЂРѕР»СЏРј: %w", err)
 	}
 
 	return count, nil
