@@ -1,58 +1,71 @@
-### Название проекта: Parrot-Help-Desk
+# Parrot Help Desk
 
+Система Help Desk с backend на Go, отдельным frontend-контейнером и мониторингом.
 
-Цель: Реализовать REST API backend для тикет системы HelpDesk
+## Цели проекта
 
+- Реализовать рабочий REST API для управления заявками (tickets)
+- Поддержать JWT-аутентификацию и ролевую модель доступа (`user`, `support`, `admin`)
+- Обеспечить простой запуск в любом окружении через Docker Compose
+- Добавить базовый мониторинг приложения (Prometheus + Grafana)
+- Подготовить проект к развитию через CI и расширение тестов
 
-##### Стек:
+## Состав проекта
 
-- **Язык**: `Go`
-- **Ядро API**: `chi` + «чистая архитектура»
-- **Конфигурация**: `godotenv`, `envconfig`, `viper`
-- **База данных**: `PostgreSQL` >= 15
-- **Драйвер БД**: `pgx/pgxpool`
-- **ORM / Query Builder**: `sqlc`, `jmoiron/sqlx`
-- **Миграции**: `golang-migrate/migrate`
-- **Валидация**: `go-playground/validator/v10`
-- **JWT**: `golang-jwt/jwt/v4`
-- **WebSocket**: `nhooyr.io/websocket`
-- **Контейнеризация**: `Docker`, `Docker Compose`
-- **Логирование**: `slog` (structured), `zerolog` (JSON)
-- **Кэширование**: `Redis` >= 7
-- **Фоновые задачи**: `asynq` или `machinery`
+- Backend API: Go + chi
+- Frontend: Nginx + static HTML
+- База данных: PostgreSQL 15
+- Мониторинг: Prometheus + Grafana
 
+## Режимы конфигурации
 
+- `APP_MODE=local` -> `internal/config/config.local.yaml`
+- `APP_MODE=prod` -> `internal/config/config.prod.yaml`
 
-internal/
-├── modules/
-│   ├── user/
-│   │   ├── domain/
-│   │   ├── repository/
-│   │   ├── usecase/
-│   │   ├── handlers/
-│   │   └── routes.go
-│   ├── ticket/
-│   │   ├── domain/
-│   │   ├── repository/
-│   │   ├── usecase/
-│   │   ├── handlers/
-│   │   └── routes.go
-│   └── auth/
-│       ├── domain/
-│       ├── usecase/
-│       ├── handlers/
-│       └── routes.go
-├── delivery/
-│   ├── http/
-│   │   ├── middleware/
-│   │   ├── routes/
-│   │   └── server.go
-│   └── websocket/
-├── pkg/
-│   ├── database/
-│   ├── redis/
-│   ├── jwt/
-│   ├── validator/
-│   └── logger/
-└── app/
-    └── app.go
+Если `APP_MODE` не задан, используется `local`.
+
+## Запуск в Docker (локальный деплой)
+
+1. Клонировать репозиторий:
+
+```bash
+git clone https://github.com/FlynntDev/Parrot-Help-Desk.git
+cd Parrot-Help-Desk
+```
+
+2. Создать prod env-файл из шаблона:
+
+```powershell
+Copy-Item .env.prod.example .env.prod
+```
+
+Linux/macOS:
+
+```bash
+cp .env.prod.example .env.prod
+```
+
+3. Заполнить `.env.prod` своими значениями.
+
+4. Запустить контейнеры:
+
+```powershell
+docker compose up --build -d
+```
+
+5. Открыть:
+
+- Frontend: `http://localhost:8080`
+- Grafana: `http://localhost:3000`
+
+## TODO
+
+- Добавить GitHub Actions (lint + `go test ./...` на каждый push/PR)
+- Увеличить покрытие тестами модулей `auth`, `user`, `ticket`
+- Усилить production-hardening (HTTP timeouts, SSL для миграций, контроль seed-данных)
+- Стандартизировать формат ошибок API
+- Расширить UI и сценарии работы с тикетами
+
+## Полная техническая документация
+
+[WIKI](docs/WIKI.md)

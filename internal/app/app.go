@@ -19,9 +19,6 @@ import (
 	userRepository "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/repository"
 	userService "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/service"
 
-	// static
-	staticHandler "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/static"
-
 	// ticket
 	ticketHandler "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/handler"
 	ticketRepository "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/repository"
@@ -66,14 +63,12 @@ func New(cfg *config.Config) (*App, error) {
 	authHandler := authHandlers.NewAuthHandler(authSvc)
 	userHandler := userHandler.NewUserHandler(userSvc)
 	ticketHandler := ticketHandler.NewTicketHandler(ticketSvc)
-	static := staticHandler.New()
 
 	// ---------- Router ----------
 	router := server.NewRouter(
 		server.RouterConfig{
 			AuthMiddleware: authMiddleware.JWT(cfg.Auth.JWTSecret),
 		},
-		static,
 		authHandler, // public
 		userHandler, // protected
 		ticketHandler,
