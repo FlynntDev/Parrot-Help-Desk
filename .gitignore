@@ -3,8 +3,8 @@ bin/
 dist/
 
 # Environment
-.env.prod
 .env.local
+.env.prod
 
 # Go
 vendor/

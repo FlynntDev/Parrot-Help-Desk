@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 // PublicRoute registers public endpoints.
@@ -31,8 +32,15 @@ func NewRouter(
 
 	// Global middleware.
 	r.Use(middleware.RequestID)
+	r.Use(metricsMiddleware())
 	r.Use(recovererMiddleware())
 	r.Use(errorOnlyRequestLogger())
+
+	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+	r.Method(http.MethodGet, "/metrics", promhttp.Handler())
 
 	for _, m := range modules {
 		if pub, ok := m.(PublicRoute); ok {

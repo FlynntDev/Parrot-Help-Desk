@@ -55,14 +55,23 @@ type AuthConfig struct {
 }
 
 func LoadConfig() (*Config, error) {
-	env := os.Getenv("APP_MODE")
+	env := strings.TrimSpace(os.Getenv("APP_MODE"))
 	if env == "" {
 		env = envLocal
+	}
+
+	if env != envLocal && env != envProd {
+		return nil, fmt.Errorf("invalid APP_MODE %q: supported values are %q and %q", env, envLocal, envProd)
 	}
 
 	if env == envLocal {
 		// Local env file is optional for development setup.
 		_ = godotenv.Load(".env.local")
+	}
+
+	if env == envProd {
+		// Prod env file is optional; system/container env vars still work without it.
+		_ = godotenv.Load(".env.prod")
 	}
 
 	cfgName := "config.local"
