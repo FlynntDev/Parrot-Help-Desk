@@ -406,6 +406,8 @@
             font-size: 12px;
             font-weight: 600;
             text-transform: uppercase;
+            display: inline-block;
+            white-space: nowrap;
         }
         
         .priority-high {
@@ -429,6 +431,8 @@
             font-size: 12px;
             font-weight: 600;
             text-transform: uppercase;
+            display: inline-block;
+            white-space: nowrap;
         }
         
         .status-open {
@@ -719,6 +723,11 @@
         .ticket-edit-field {
             display: grid;
             gap: 8px;
+        }
+
+        .ticket-edit-note {
+            font-size: 12px;
+            color: var(--gray-color);
         }
 
         .ticket-edit-input,
@@ -1079,8 +1088,9 @@
                     <div class="ticket-edit-field" id="editTicketAssigneeField" hidden>
                         <label class="ticket-modal-label" for="editTicketAssignee">Исполнитель</label>
                         <select class="ticket-edit-select" id="editTicketAssignee" name="assigned_to">
-                            <option value="">Не менять исполнителя</option>
+                            <option value="">Не назначен</option>
                         </select>
+                        <div class="ticket-edit-note">Исполнителя может менять только агент поддержки.</div>
                     </div>
 
                     <div id="editTicketError" class="ticket-edit-error" role="alert" aria-live="polite"></div>
@@ -1249,7 +1259,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const keepOption = document.createElement('option');
         keepOption.value = '';
-        keepOption.textContent = 'Не менять исполнителя';
+        keepOption.textContent = 'Не назначен';
         editTicketAssigneeInput.appendChild(keepOption);
 
         let hasSelected = false;
@@ -1483,7 +1493,7 @@ document.addEventListener('DOMContentLoaded', function () {
             editTicketAssigneeField.hidden = true;
         }
         if (editTicketAssigneeInput) {
-            editTicketAssigneeInput.innerHTML = '<option value="">Не менять исполнителя</option>';
+            editTicketAssigneeInput.innerHTML = '<option value="">Не назначен</option>';
             editTicketAssigneeInput.disabled = false;
         }
         setTicketEditError('');
