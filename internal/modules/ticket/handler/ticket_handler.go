@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 
 	authDomain "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/domain"
 	authMiddleware "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/middleware"
@@ -119,7 +120,60 @@ func (h *TicketHandler) GetTickets(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	tickets, total, err := h.service.GetTickets(r.Context(), user.ID, user.Role, limit, offset)
+	sortBy := domain.TicketSortByUpdatedAt
+	if sortByRaw := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("sort_by"))); sortByRaw != "" {
+		switch sortByRaw {
+		case domain.TicketSortByCreatedAt, domain.TicketSortByUpdatedAt:
+			sortBy = sortByRaw
+		default:
+			http.Error(w, "invalid sort_by", http.StatusBadRequest)
+			return
+		}
+	}
+
+	sortOrder := domain.TicketOrderDesc
+	if sortOrderRaw := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("order"))); sortOrderRaw != "" {
+		switch sortOrderRaw {
+		case domain.TicketOrderAsc, domain.TicketOrderDesc:
+			sortOrder = sortOrderRaw
+		default:
+			http.Error(w, "invalid order", http.StatusBadRequest)
+			return
+		}
+	}
+
+	scope := domain.TicketScopeAll
+	if scopeRaw := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("scope"))); scopeRaw != "" {
+		switch scopeRaw {
+		case domain.TicketScopeAll, domain.TicketScopeMy, domain.TicketScopeAssigned, domain.TicketScopeOverdue, domain.TicketScopeOpen, domain.TicketScopeClosed:
+			scope = scopeRaw
+		default:
+			http.Error(w, "invalid scope", http.StatusBadRequest)
+			return
+		}
+	}
+
+	overdueHours := 48
+	if overdueHoursStr := strings.TrimSpace(r.URL.Query().Get("overdue_hours")); overdueHoursStr != "" {
+		parsed, err := strconv.Atoi(overdueHoursStr)
+		if err != nil || parsed <= 0 {
+			http.Error(w, "invalid overdue_hours", http.StatusBadRequest)
+			return
+		}
+		overdueHours = parsed
+	}
+
+	searchQuery := strings.TrimSpace(r.URL.Query().Get("q"))
+
+	tickets, total, err := h.service.GetTickets(r.Context(), user.ID, user.Role, domain.TicketListRequest{
+		Limit:        limit,
+		Offset:       offset,
+		Scope:        scope,
+		SearchQuery:  searchQuery,
+		SortBy:       sortBy,
+		SortOrder:    sortOrder,
+		OverdueHours: overdueHours,
+	})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -130,6 +184,9 @@ func (h *TicketHandler) GetTickets(w http.ResponseWriter, r *http.Request) {
 		"total":   total,
 		"limit":   limit,
 		"offset":  offset,
+		"scope":   scope,
+		"sort_by": sortBy,
+		"order":   sortOrder,
 	}
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
