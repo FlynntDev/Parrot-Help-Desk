@@ -24,6 +24,8 @@ func NewUserHandler(userService *service.UserService) *UserHandler {
 func (h *UserHandler) RegisterProtectedRoutes(r chi.Router) {
 	r.Route("/users", func(r chi.Router) {
 		r.Get("/me", h.GetMe)
+		r.Get("/me/settings", h.GetMeSettings)
+		r.Patch("/me/settings", h.PatchMeSettings)
 		r.With(middleware.RequireRole(authDomain.RoleSupport, authDomain.RoleAdmin)).Get("/agents", h.GetAgentUsers)
 
 		r.Group(func(r chi.Router) {
@@ -59,6 +61,57 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	json.NewEncoder(w).Encode(user)
+}
+
+func (h *UserHandler) GetMeSettings(w http.ResponseWriter, r *http.Request) {
+	userCtx, ok := middleware.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	settings, err := h.userService.GetMeSettings(r.Context(), userCtx.ID)
+	if err != nil {
+		if err == service.ErrUserNotFound {
+			http.Error(w, "User not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(settings)
+}
+
+func (h *UserHandler) PatchMeSettings(w http.ResponseWriter, r *http.Request) {
+	userCtx, ok := middleware.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	var req domain.UpdateMeSettingsRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	settings, err := h.userService.UpdateMeSettings(r.Context(), userCtx.ID, req)
+	if err != nil {
+		switch err {
+		case service.ErrUserNotFound:
+			http.Error(w, "User not found", http.StatusNotFound)
+		case service.ErrInvalidUserSettings:
+			http.Error(w, "Invalid user settings", http.StatusBadRequest)
+		default:
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(settings)
 }
 
 func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
