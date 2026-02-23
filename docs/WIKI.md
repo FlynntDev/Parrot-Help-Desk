@@ -194,6 +194,8 @@ go run ./cmd/main.go
 | Метод | Путь | Роли |
 |---|---|---|
 | `GET` | `/users/me` | `user`, `support`, `admin` |
+| `GET` | `/users/me/settings` | `user`, `support`, `admin` |
+| `PATCH` | `/users/me/settings` | `user`, `support`, `admin` |
 | `GET` | `/users/agents` | `support`, `admin` |
 | `GET` | `/users/` | `admin` |
 | `POST` | `/users/` | `admin` |
@@ -212,11 +214,44 @@ go run ./cmd/main.go
 - `support`
 - `admin`
 
+### 7.3 User settings schema (`/users/me/settings`)
+
+Response (`GET`) and success response (`PATCH`):
+
+```json
+{
+  "user_id": 12,
+  "default_scope": "all",
+  "default_sort_by": "updated_at",
+  "page_size": 10,
+  "auto_refresh_sec": 30,
+  "interface_language": "ru",
+  "created_at": "2026-02-21T18:30:00Z",
+  "updated_at": "2026-02-21T18:30:00Z"
+}
+```
+
+PATCH accepts partial payload. Allowed values:
+
+- `default_scope`: `all`, `my`, `assigned`, `open`, `closed`, `overdue`
+- `default_sort_by`: `updated_at`, `created_at`
+- `page_size`: `10`, `20`, `50`
+- `auto_refresh_sec`: `0`, `15`, `30`, `60`, `120`
+- `interface_language`: `ru`, `en`
+
+Notes:
+
+- Per-user timezone is not configurable via API in MVP.
+- `user_settings.timezone` is stored in DB, but currently not exposed in API payload.
+- Dashboard uses fixed corporate timezone: `Europe/Moscow` (UTC+3).
+
 ## 8. Миграции и тестовые данные
 
-- Миграции запускаются автоматически на старте backend (`goose.Up`).
+- Миграции запускаются автоматически на старте backend.
 - Каталог миграций: `migrations`.
-- В seed-миграции есть тестовые пользователи с паролем `123456` (только для dev/demo).
+- Тестовые данные находятся в единой миграции: `migrations/0007_seed_test_data.sql`.
+- По умолчанию seed-миграция применяется автоматически как часть общего `goose.Up`.
+- Чтобы исключить тестовые миграции из Docker-образа, добавьте их пути в `.dockerignore`.
 
 Примеры логинов:
 

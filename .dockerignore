@@ -17,3 +17,7 @@ dist/
 *.md
 *.log
 *.tmp
+
+# Optional: exclude test seed migrations from image build.
+# Example:
+# migrations/0007_seed_test_data.sql

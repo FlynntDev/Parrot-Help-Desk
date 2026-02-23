@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/user/domain"
 	"github.com/jackc/pgx/v5"
@@ -13,6 +14,8 @@ import (
 type UserRepository interface {
 	GetUserByEmail(ctx context.Context, email string) (*domain.UserWithRole, error)
 	GetUserByID(ctx context.Context, id int) (*domain.UserWithRole, error)
+	GetUserSettings(ctx context.Context, userID int) (*domain.UserSettings, error)
+	UpsertUserSettings(ctx context.Context, settings *domain.UserSettings) error
 	CreateUser(ctx context.Context, user *domain.User) error
 	UpdateUser(ctx context.Context, user *domain.User) error
 	DeleteUser(ctx context.Context, id int) error
@@ -94,6 +97,73 @@ func (r *userRepository) GetUserByID(ctx context.Context, id int) (*domain.UserW
 	}
 
 	return &user, nil
+}
+
+func (r *userRepository) GetUserSettings(ctx context.Context, userID int) (*domain.UserSettings, error) {
+	query := `
+		SELECT
+			user_id, default_scope, default_sort_by, page_size, auto_refresh_sec, interface_language, created_at, updated_at
+		FROM user_settings
+		WHERE user_id = $1
+		LIMIT 1
+	`
+
+	var settings domain.UserSettings
+	var createdAt time.Time
+	var updatedAt time.Time
+
+	err := r.pool.QueryRow(ctx, query, userID).Scan(
+		&settings.UserID,
+		&settings.DefaultScope,
+		&settings.DefaultSortBy,
+		&settings.PageSize,
+		&settings.AutoRefreshSec,
+		&settings.InterfaceLang,
+		&createdAt,
+		&updatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("get user settings: %w", err)
+	}
+
+	settings.CreatedAt = &createdAt
+	settings.UpdatedAt = &updatedAt
+
+	return &settings, nil
+}
+
+func (r *userRepository) UpsertUserSettings(ctx context.Context, settings *domain.UserSettings) error {
+	query := `
+		INSERT INTO user_settings (user_id, default_scope, default_sort_by, page_size, auto_refresh_sec, interface_language)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (user_id) DO UPDATE
+		SET
+			default_scope = EXCLUDED.default_scope,
+			default_sort_by = EXCLUDED.default_sort_by,
+			page_size = EXCLUDED.page_size,
+			auto_refresh_sec = EXCLUDED.auto_refresh_sec,
+			interface_language = EXCLUDED.interface_language,
+			updated_at = NOW()
+	`
+
+	_, err := r.pool.Exec(
+		ctx,
+		query,
+		settings.UserID,
+		settings.DefaultScope,
+		settings.DefaultSortBy,
+		settings.PageSize,
+		settings.AutoRefreshSec,
+		settings.InterfaceLang,
+	)
+	if err != nil {
+		return fmt.Errorf("upsert user settings: %w", err)
+	}
+
+	return nil
 }
 
 func (r *userRepository) CreateUser(ctx context.Context, user *domain.User) error {

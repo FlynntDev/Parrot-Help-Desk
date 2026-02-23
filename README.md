@@ -58,6 +58,16 @@ docker compose up --build -d
 - Frontend: `http://localhost:8080`
 - Grafana: `http://localhost:3000`
 
+## Тестовые данные (seed)
+
+Тестовые данные лежат в единой миграции `migrations/0007_seed_test_data.sql` и применяются автоматически вместе с остальными миграциями.
+
+Если нужно исключить тестовые данные из Docker-образа, добавьте файл в `.dockerignore`, например:
+
+```gitignore
+migrations/0007_seed_test_data.sql
+```
+
 ## TODO
 
 - Добавить GitHub Actions (lint + `go test ./...` на каждый push/PR)
