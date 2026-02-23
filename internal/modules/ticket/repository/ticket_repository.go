@@ -19,6 +19,8 @@ type TicketRepository interface {
 	Count(ctx context.Context, filter domain.TicketFilter) (int, error)
 	Update(ctx context.Context, ticket *domain.Ticket) error
 	Delete(ctx context.Context, id int) error
+	GetMessages(ctx context.Context, ticketID int) ([]domain.TicketMessage, error)
+	CreateMessage(ctx context.Context, ticketID int, userID int, message string) (*domain.TicketMessage, error)
 }
 
 type ticketRepository struct {
@@ -324,4 +326,103 @@ func (r *ticketRepository) Delete(ctx context.Context, id int) error {
 	}
 
 	return nil
+}
+
+func (r *ticketRepository) GetMessages(ctx context.Context, ticketID int) ([]domain.TicketMessage, error) {
+	query := `
+		SELECT
+			tm.id,
+			tm.ticket_id,
+			tm.user_id,
+			u.name AS user_name,
+			r.name AS user_role,
+			tm.message,
+			tm.created_at
+		FROM ticket_messages tm
+		JOIN users u ON u.id = tm.user_id
+		JOIN roles r ON r.id = u.role_id
+		WHERE tm.ticket_id = $1
+		ORDER BY tm.created_at ASC, tm.id ASC
+	`
+
+	rows, err := r.pool.Query(ctx, query, ticketID)
+	if err != nil {
+		return nil, fmt.Errorf("get ticket messages: %w", err)
+	}
+	defer rows.Close()
+
+	messages := make([]domain.TicketMessage, 0, 8)
+	for rows.Next() {
+		var message domain.TicketMessage
+		if err := rows.Scan(
+			&message.ID,
+			&message.TicketID,
+			&message.UserID,
+			&message.UserName,
+			&message.UserRole,
+			&message.Message,
+			&message.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan ticket message: %w", err)
+		}
+		messages = append(messages, message)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate ticket messages: %w", err)
+	}
+
+	return messages, nil
+}
+
+func (r *ticketRepository) CreateMessage(
+	ctx context.Context,
+	ticketID int,
+	userID int,
+	message string,
+) (*domain.TicketMessage, error) {
+	query := `
+		WITH updated_ticket AS (
+			UPDATE tickets
+			SET updated_at = NOW()
+			WHERE id = $1
+			RETURNING id
+		),
+		inserted_message AS (
+			INSERT INTO ticket_messages (ticket_id, user_id, message)
+			SELECT $1, $2, $3
+			FROM updated_ticket
+			RETURNING id, ticket_id, user_id, message, created_at
+		)
+		SELECT
+			im.id,
+			im.ticket_id,
+			im.user_id,
+			u.name AS user_name,
+			r.name AS user_role,
+			im.message,
+			im.created_at
+		FROM inserted_message im
+		JOIN users u ON u.id = im.user_id
+		JOIN roles r ON r.id = u.role_id
+	`
+
+	var created domain.TicketMessage
+	err := r.pool.QueryRow(ctx, query, ticketID, userID, message).Scan(
+		&created.ID,
+		&created.TicketID,
+		&created.UserID,
+		&created.UserName,
+		&created.UserRole,
+		&created.Message,
+		&created.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("ticket with id %d not found", ticketID)
+		}
+		return nil, fmt.Errorf("create ticket message: %w", err)
+	}
+
+	return &created, nil
 }

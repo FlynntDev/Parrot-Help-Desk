@@ -33,6 +33,8 @@ func (h *TicketHandler) RegisterProtectedRoutes(r chi.Router) {
 
 		r.Route("/{id}", func(r chi.Router) {
 			r.Get("/", h.GetTicketByID)
+			r.Get("/messages", h.GetTicketMessages)
+			r.Post("/messages", h.CreateTicketMessage)
 			r.Patch("/", h.UpdateTicket)
 			r.With(authMiddleware.RequireRole(authDomain.RoleSupport, authDomain.RoleAdmin)).Delete("/", h.DeleteTicket)
 		})
@@ -195,6 +197,82 @@ func (h *TicketHandler) GetTickets(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_ = json.NewEncoder(w).Encode(resp)
+}
+
+func (h *TicketHandler) GetTicketMessages(w http.ResponseWriter, r *http.Request) {
+	user, ok := authMiddleware.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	id, err := strconv.Atoi(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "invalid ticket id", http.StatusBadRequest)
+		return
+	}
+
+	messages, err := h.service.GetTicketMessages(r.Context(), user.ID, user.Role, id)
+	if err != nil {
+		switch err {
+		case service.ErrTicketNotFound:
+			http.Error(w, "ticket not found", http.StatusNotFound)
+		case service.ErrAccessDenied:
+			http.Error(w, "access denied", http.StatusForbidden)
+		default:
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"messages": messages,
+	})
+}
+
+func (h *TicketHandler) CreateTicketMessage(w http.ResponseWriter, r *http.Request) {
+	user, ok := authMiddleware.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	id, err := strconv.Atoi(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "invalid ticket id", http.StatusBadRequest)
+		return
+	}
+
+	var req domain.CreateTicketMessageRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.validate.Struct(req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	message, err := h.service.CreateTicketMessage(r.Context(), user.ID, user.Role, id, req)
+	if err != nil {
+		switch err {
+		case service.ErrTicketNotFound:
+			http.Error(w, "ticket not found", http.StatusNotFound)
+		case service.ErrAccessDenied:
+			http.Error(w, "access denied", http.StatusForbidden)
+		case service.ErrInvalidTicketMessage:
+			http.Error(w, "message is required", http.StatusBadRequest)
+		default:
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(message)
 }
 
 func (h *TicketHandler) UpdateTicket(w http.ResponseWriter, r *http.Request) {

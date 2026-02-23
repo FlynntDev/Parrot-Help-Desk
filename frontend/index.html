@@ -516,6 +516,10 @@
             background-color: var(--light-color);
         }
 
+        .ticket-row-clickable {
+            cursor: pointer;
+        }
+
         @keyframes ticketRowFlash {
             0% {
                 background-color: rgba(23, 162, 184, 0.25);
@@ -660,6 +664,100 @@
         .pagination-btn:disabled {
             opacity: 0.5;
             cursor: not-allowed;
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 86px;
+            right: 20px;
+            z-index: 4000;
+            display: grid;
+            gap: 10px;
+            width: min(360px, calc(100vw - 24px));
+            pointer-events: none;
+        }
+
+        .toast-item {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: start;
+            gap: 10px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+            background: var(--white);
+            box-shadow: var(--shadow);
+            padding: 11px 12px;
+            pointer-events: auto;
+            animation: toastIn 0.18s ease-out;
+        }
+
+        .toast-item.is-success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .toast-item.is-info {
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .toast-item.is-warning {
+            border-left: 4px solid var(--warning-color);
+        }
+
+        .toast-item.is-error {
+            border-left: 4px solid var(--error-color);
+        }
+
+        .toast-icon {
+            margin-top: 1px;
+            color: var(--gray-color);
+        }
+
+        .toast-item.is-success .toast-icon {
+            color: var(--success-color);
+        }
+
+        .toast-item.is-info .toast-icon {
+            color: var(--primary-color);
+        }
+
+        .toast-item.is-warning .toast-icon {
+            color: #c68700;
+        }
+
+        .toast-item.is-error .toast-icon {
+            color: var(--error-color);
+        }
+
+        .toast-message {
+            font-size: 14px;
+            color: var(--dark-color);
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .toast-close {
+            border: none;
+            background: transparent;
+            color: var(--gray-color);
+            cursor: pointer;
+            padding: 2px;
+            margin-top: -2px;
+            font-size: 14px;
+        }
+
+        .toast-close:hover {
+            color: var(--dark-color);
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
         
         /* Боковая панель */
@@ -892,6 +990,10 @@
             flex-direction: column;
         }
 
+        .ticket-modal.ticket-modal-wide {
+            width: min(1220px, 100%);
+        }
+
         .ticket-modal-header {
             display: flex;
             align-items: center;
@@ -918,7 +1020,54 @@
             display: grid;
             gap: 14px;
             overflow-y: auto;
+            flex: 1 1 auto;
             min-height: 0;
+        }
+
+        #ticketModalBody {
+            overflow: hidden;
+        }
+
+        .ticket-workspace {
+            display: grid;
+            grid-template-columns: minmax(220px, 280px) minmax(360px, 1fr) minmax(260px, 320px);
+            grid-template-rows: minmax(0, 1fr);
+            gap: 14px;
+            align-items: stretch;
+            height: 100%;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .ticket-panel {
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            background: var(--light-color);
+            padding: 12px;
+            display: grid;
+            gap: 10px;
+            min-height: 0;
+        }
+
+        #ticketModalBody .ticket-summary-panel,
+        #ticketModalBody .ticket-editor-panel {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        #ticketModalBody .ticket-chat-panel {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .ticket-panel-title {
+            font-size: 12px;
+            color: var(--gray-color);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 700;
         }
 
         .ticket-modal-row {
@@ -937,6 +1086,95 @@
             font-size: 15px;
             color: var(--dark-color);
             word-break: break-word;
+        }
+
+        .ticket-conversation {
+            display: grid;
+            gap: 10px;
+            min-height: 0;
+        }
+
+        #ticketModalBody .ticket-chat-panel .ticket-conversation {
+            grid-template-rows: 1fr auto;
+            overflow: hidden;
+        }
+
+        .ticket-messages-history {
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            background: var(--light-color);
+            padding: 10px;
+            max-height: 280px;
+            overflow-y: auto;
+            display: grid;
+            gap: 10px;
+        }
+
+        .ticket-chat-panel .ticket-messages-history {
+            background: var(--white);
+            max-height: none;
+            min-height: 0;
+            height: 100%;
+        }
+
+        .ticket-message-empty {
+            color: var(--gray-color);
+            font-size: 14px;
+        }
+
+        .ticket-message-item {
+            background: var(--white);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 9px 10px;
+            display: grid;
+            gap: 6px;
+        }
+
+        .ticket-message-item.is-own {
+            border-color: rgba(74, 111, 165, 0.35);
+            background: rgba(74, 111, 165, 0.08);
+        }
+
+        .ticket-message-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--gray-color);
+        }
+
+        .ticket-message-author {
+            font-weight: 700;
+            color: var(--dark-color);
+        }
+
+        .ticket-message-role {
+            padding: 1px 8px;
+            border-radius: 999px;
+            background: rgba(74, 111, 165, 0.12);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .ticket-message-text {
+            font-size: 14px;
+            color: var(--dark-color);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .ticket-message-form {
+            display: grid;
+            gap: 8px;
+            background: var(--light-color);
+            border-top: 1px solid var(--border-color);
+            padding-top: 8px;
+        }
+
+        .ticket-message-input {
+            min-height: 90px;
         }
 
         .ticket-edit-form {
@@ -1028,6 +1266,20 @@
             cursor: not-allowed;
         }
 
+        .ticket-summary-panel .ticket-modal-row {
+            border-bottom: 1px solid rgba(108, 117, 125, 0.22);
+            padding-bottom: 8px;
+        }
+
+        .ticket-summary-panel .ticket-modal-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .ticket-editor-panel .ticket-edit-form {
+            gap: 12px;
+        }
+
         .profile-tabs {
             display: flex;
             gap: 8px;
@@ -1066,14 +1318,64 @@
             display: grid;
         }
 
+        @media (max-width: 1160px) {
+            #ticketModalBody {
+                overflow-y: auto;
+            }
+
+            #ticketModalBody .ticket-workspace {
+                height: auto;
+            }
+
+            #ticketModalBody .ticket-summary-panel,
+            #ticketModalBody .ticket-editor-panel {
+                overflow: visible;
+            }
+
+            .ticket-chat-panel .ticket-messages-history {
+                max-height: 42vh;
+            }
+
+            .ticket-workspace {
+                grid-template-columns: repeat(2, minmax(280px, 1fr));
+            }
+
+            .ticket-summary-panel {
+                grid-column: 1;
+            }
+
+            .ticket-editor-panel {
+                grid-column: 2;
+            }
+
+            .ticket-chat-panel {
+                grid-column: 1 / -1;
+            }
+        }
+
         @media (max-width: 768px) {
             .ticket-modal-overlay {
                 padding: 12px;
             }
 
+            .toast-container {
+                top: 72px;
+                right: 12px;
+                left: 12px;
+                width: auto;
+            }
+
             .ticket-modal-header,
             .ticket-modal-body {
                 padding: 16px;
+            }
+
+            .ticket-workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .ticket-chat-panel .ticket-messages-history {
+                min-height: 220px;
             }
 
             .ticket-edit-actions {
@@ -1321,7 +1623,7 @@
 
     <!-- Футер -->
     <div class="ticket-modal-overlay" id="ticketModalOverlay" aria-hidden="true">
-        <div class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
+        <div class="ticket-modal ticket-modal-wide" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
             <div class="ticket-modal-header">
                 <h3 class="ticket-modal-title" id="ticketModalTitle">Просмотр заявки</h3>
                 <button class="ticket-modal-close" id="ticketModalCloseBtn" type="button" aria-label="Закрыть">
@@ -1631,6 +1933,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const TICKETS_MODE_ALL = 'all';
     const TICKETS_RECENT_LIMIT = 10;
     const TICKETS_OVERDUE_HOURS = 48;
+    const TICKET_MESSAGES_AUTO_REFRESH_MS = 7000;
+    const TICKET_STATUS_CLOSED_ID = 4;
+    const TOAST_DEFAULT_DURATION_MS = 4500;
+    const TOAST_EVENT_COOLDOWN_MS = 90000;
+    const TOAST_MAX_VISIBLE = 4;
     const CORPORATE_TIMEZONE = 'Europe/Moscow';
     const SERVER_CLOCK_TICK_MS = 1000;
     const USER_DEFAULT_PRIORITY_ID = 2;
@@ -1652,6 +1959,16 @@ document.addEventListener('DOMContentLoaded', function () {
         currentTickets: [],
         autoRefreshTimer: null,
         requestID: 0
+    };
+    const ticketConversationState = {
+        ticketID: null,
+        autoRefreshTimer: null,
+        requestID: 0
+    };
+    const toastState = {
+        container: null,
+        visible: [],
+        recentByKey: new Map()
     };
 
     const allowedPriorityIDs = [1, 2, 3];
@@ -1757,6 +2074,223 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function uiText(ruText, enText) {
         return isEnglishInterfaceLanguage() ? enText : ruText;
+    }
+
+    function getToastIconClass(type) {
+        if (type === 'success') return 'fas fa-check-circle';
+        if (type === 'warning') return 'fas fa-exclamation-triangle';
+        if (type === 'error') return 'fas fa-times-circle';
+        return 'fas fa-info-circle';
+    }
+
+    function ensureToastContainer() {
+        if (toastState.container && document.body.contains(toastState.container)) {
+            return toastState.container;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'toast-container';
+        container.setAttribute('aria-live', 'polite');
+        container.setAttribute('aria-atomic', 'false');
+        document.body.appendChild(container);
+        toastState.container = container;
+        return container;
+    }
+
+    function shouldSkipToastByKey(key) {
+        if (!key) {
+            return false;
+        }
+
+        const now = Date.now();
+        const prevTime = Number(toastState.recentByKey.get(String(key)));
+        if (Number.isFinite(prevTime) && now - prevTime < TOAST_EVENT_COOLDOWN_MS) {
+            return true;
+        }
+
+        toastState.recentByKey.set(String(key), now);
+
+        if (toastState.recentByKey.size > 200) {
+            const minAllowed = now - TOAST_EVENT_COOLDOWN_MS * 2;
+            Array.from(toastState.recentByKey.entries()).forEach(function (entry) {
+                if (Number(entry[1]) < minAllowed) {
+                    toastState.recentByKey.delete(entry[0]);
+                }
+            });
+        }
+
+        return false;
+    }
+
+    function showToast(type, message, options) {
+        const toastType = String(type || 'info').toLowerCase();
+        const safeType = ['success', 'info', 'warning', 'error'].includes(toastType) ? toastType : 'info';
+        const text = String(message || '').trim();
+        if (!text) {
+            return;
+        }
+
+        const opts = options || {};
+        if (shouldSkipToastByKey(opts.key)) {
+            return;
+        }
+
+        const container = ensureToastContainer();
+
+        if (toastState.visible.length >= TOAST_MAX_VISIBLE) {
+            const oldestToast = toastState.visible.shift();
+            if (oldestToast && oldestToast.element && oldestToast.element.parentNode) {
+                oldestToast.element.parentNode.removeChild(oldestToast.element);
+            }
+            if (oldestToast && oldestToast.timer) {
+                window.clearTimeout(oldestToast.timer);
+            }
+        }
+
+        const toastEl = document.createElement('div');
+        toastEl.className = 'toast-item is-' + safeType;
+
+        const iconEl = document.createElement('i');
+        iconEl.className = 'toast-icon ' + getToastIconClass(safeType);
+
+        const textEl = document.createElement('div');
+        textEl.className = 'toast-message';
+        textEl.textContent = text;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'toast-close';
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', uiText('\u0417\u0430\u043a\u0440\u044b\u0442\u044c', 'Close'));
+        closeBtn.innerHTML = '&times;';
+
+        toastEl.appendChild(iconEl);
+        toastEl.appendChild(textEl);
+        toastEl.appendChild(closeBtn);
+        container.appendChild(toastEl);
+
+        const durationMs = Number(opts.durationMs) > 0 ? Number(opts.durationMs) : TOAST_DEFAULT_DURATION_MS;
+        const toastRef = {
+            element: toastEl,
+            timer: null
+        };
+
+        const removeToast = function () {
+            const idx = toastState.visible.indexOf(toastRef);
+            if (idx >= 0) {
+                toastState.visible.splice(idx, 1);
+            }
+            if (toastRef.timer) {
+                window.clearTimeout(toastRef.timer);
+                toastRef.timer = null;
+            }
+            if (toastEl.parentNode) {
+                toastEl.parentNode.removeChild(toastEl);
+            }
+        };
+
+        closeBtn.addEventListener('click', removeToast);
+        toastRef.timer = window.setTimeout(removeToast, durationMs);
+        toastState.visible.push(toastRef);
+    }
+
+    function detectTicketEvents(previousTickets, nextTickets, session) {
+        const events = {
+            newTicketIDs: [],
+            assignedToMeIDs: []
+        };
+
+        if (!Array.isArray(previousTickets) || !Array.isArray(nextTickets) || !previousTickets.length) {
+            return events;
+        }
+
+        const previousByID = new Map();
+        previousTickets.forEach(function (ticket) {
+            previousByID.set(String(ticket.id), ticket);
+        });
+
+        const currentUserID = Number(session && session.userId);
+
+        nextTickets.forEach(function (ticket) {
+            const ticketID = Number(ticket && ticket.id);
+            const id = String(ticketID);
+            const previous = previousByID.get(id);
+
+            if (!previous) {
+                if (ticketID > 0) {
+                    events.newTicketIDs.push(ticketID);
+                }
+                if (currentUserID > 0 && Number(ticket && ticket.assigned_to) === currentUserID && ticketID > 0) {
+                    events.assignedToMeIDs.push(ticketID);
+                }
+                return;
+            }
+
+            if (
+                currentUserID > 0 &&
+                Number(previous && previous.assigned_to) !== currentUserID &&
+                Number(ticket && ticket.assigned_to) === currentUserID &&
+                ticketID > 0
+            ) {
+                events.assignedToMeIDs.push(ticketID);
+            }
+        });
+
+        return events;
+    }
+
+    function notifyTicketEvents(events, session) {
+        if (!events) {
+            return;
+        }
+
+        const role = normalizeRole(session && session.role);
+        const canReceiveGlobalNewTicketNotice = role === 'support' || role === 'admin';
+        const newIDs = Array.isArray(events.newTicketIDs) ? events.newTicketIDs : [];
+        const assignedIDs = Array.isArray(events.assignedToMeIDs) ? events.assignedToMeIDs : [];
+
+        if (assignedIDs.length === 1) {
+            showToast(
+                'success',
+                uiText(
+                    '\u0417\u0430\u044f\u0432\u043a\u0430 #' + assignedIDs[0] + ' \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0430 \u043d\u0430 \u0432\u0430\u0441',
+                    'Ticket #' + assignedIDs[0] + ' was assigned to you'
+                ),
+                { key: 'assigned-ticket-' + assignedIDs[0] }
+            );
+        } else if (assignedIDs.length > 1) {
+            showToast(
+                'success',
+                uiText(
+                    '\u041d\u0430 \u0432\u0430\u0441 \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u043e \u0437\u0430\u044f\u0432\u043e\u043a: ' + assignedIDs.length,
+                    'Tickets assigned to you: ' + assignedIDs.length
+                ),
+                { key: 'assigned-ticket-batch-' + assignedIDs.sort().join(',') }
+            );
+        }
+
+        if (!canReceiveGlobalNewTicketNotice) {
+            return;
+        }
+
+        if (newIDs.length === 1) {
+            showToast(
+                'info',
+                uiText(
+                    '\u041f\u043e\u0441\u0442\u0443\u043f\u0438\u043b\u0430 \u043d\u043e\u0432\u0430\u044f \u0437\u0430\u044f\u0432\u043a\u0430 #' + newIDs[0],
+                    'New ticket received #' + newIDs[0]
+                ),
+                { key: 'new-ticket-' + newIDs[0] }
+            );
+        } else if (newIDs.length > 1) {
+            showToast(
+                'info',
+                uiText(
+                    '\u041d\u043e\u0432\u044b\u0445 \u0437\u0430\u044f\u0432\u043e\u043a: ' + newIDs.length,
+                    'New tickets received: ' + newIDs.length
+                ),
+                { key: 'new-ticket-batch-' + newIDs.sort().join(',') }
+            );
+        }
     }
 
     function setSelectOptionText(selectElement, value, text) {
@@ -2269,6 +2803,38 @@ document.addEventListener('DOMContentLoaded', function () {
         return Number(ticket.created_by) === Number(session && session.userId);
     }
 
+    function applyUserCloseOnlyStatusAccess(statusSelect, currentStatusID, session) {
+        if (!statusSelect) {
+            return;
+        }
+
+        const role = normalizeRole(session && session.role);
+        const safeCurrentStatusID = allowedStatusIDs.includes(Number(currentStatusID))
+            ? Number(currentStatusID)
+            : 1;
+
+        Array.from(statusSelect.options).forEach(function (option) {
+            const optionStatusID = Number(option && option.value);
+            if (role !== 'user') {
+                option.disabled = false;
+                option.hidden = false;
+                return;
+            }
+
+            const isAllowedForUser = optionStatusID === safeCurrentStatusID || optionStatusID === TICKET_STATUS_CLOSED_ID;
+            option.disabled = !isAllowedForUser;
+            option.hidden = !isAllowedForUser;
+        });
+
+        if (role === 'user') {
+            const selectedStatusID = Number(statusSelect.value);
+            const isAllowedSelection = selectedStatusID === safeCurrentStatusID || selectedStatusID === TICKET_STATUS_CLOSED_ID;
+            if (!isAllowedSelection) {
+                statusSelect.value = String(safeCurrentStatusID);
+            }
+        }
+    }
+
     function resolvePriorityID(ticket) {
         const priorityID = Number(ticket && ticket.priority_id);
         if (allowedPriorityIDs.includes(priorityID)) {
@@ -2298,17 +2864,18 @@ document.addEventListener('DOMContentLoaded', function () {
         return name || email || ('#' + String(user && user.id || ''));
     }
 
-    function populateAssigneeOptions(users, selectedID, selectedName) {
-        if (!editTicketAssigneeInput) {
+    function populateAssigneeOptions(users, selectedID, selectedName, targetSelect) {
+        const assigneeSelect = targetSelect || editTicketAssigneeInput;
+        if (!assigneeSelect) {
             return;
         }
 
-        editTicketAssigneeInput.innerHTML = '';
+        assigneeSelect.innerHTML = '';
 
         const keepOption = document.createElement('option');
         keepOption.value = '';
         keepOption.textContent = uiText('\u041d\u0435 \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d', 'Unassigned');
-        editTicketAssigneeInput.appendChild(keepOption);
+        assigneeSelect.appendChild(keepOption);
 
         let hasSelected = false;
 
@@ -2325,7 +2892,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 option.selected = true;
                 hasSelected = true;
             }
-            editTicketAssigneeInput.appendChild(option);
+            assigneeSelect.appendChild(option);
         });
 
         if (selectedID && !hasSelected) {
@@ -2333,7 +2900,7 @@ document.addEventListener('DOMContentLoaded', function () {
             currentOption.value = String(selectedID);
             currentOption.selected = true;
             currentOption.textContent = String(selectedName || ('#' + selectedID));
-            editTicketAssigneeInput.appendChild(currentOption);
+            assigneeSelect.appendChild(currentOption);
             hasSelected = true;
         }
 
@@ -2784,6 +3351,414 @@ document.addEventListener('DOMContentLoaded', function () {
             : '\u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u043e ' + days + ' \u0434 \u043d\u0430\u0437\u0430\u0434';
     }
 
+    function getTicketConversationElements() {
+        return {
+            history: document.getElementById('ticketMessagesHistory'),
+            form: document.getElementById('ticketMessageForm'),
+            input: document.getElementById('ticketMessageInput'),
+            error: document.getElementById('ticketMessageError'),
+            submit: document.getElementById('ticketMessageSubmitBtn')
+        };
+    }
+
+    function setTicketMessageError(message) {
+        const elements = getTicketConversationElements();
+        if (elements.error) {
+            elements.error.textContent = message || '';
+        }
+    }
+
+    function setTicketMessageFormLoading(isLoading) {
+        const elements = getTicketConversationElements();
+        if (elements.input) {
+            elements.input.disabled = Boolean(isLoading);
+        }
+        if (elements.submit) {
+            elements.submit.disabled = Boolean(isLoading);
+            elements.submit.textContent = isLoading
+                ? uiText('\u041e\u0442\u043f\u0440\u0430\u0432\u043a\u0430...', 'Sending...')
+                : uiText('\u041e\u0442\u0432\u0435\u0442\u0438\u0442\u044c', 'Reply');
+        }
+    }
+
+    function stopTicketConversationAutoRefresh() {
+        if (ticketConversationState.autoRefreshTimer !== null) {
+            window.clearInterval(ticketConversationState.autoRefreshTimer);
+            ticketConversationState.autoRefreshTimer = null;
+        }
+    }
+
+    function startTicketConversationAutoRefresh(ticketID, session) {
+        stopTicketConversationAutoRefresh();
+        ticketConversationState.autoRefreshTimer = window.setInterval(function () {
+            if (!ticketModalOverlay.classList.contains('is-open')) {
+                stopTicketConversationAutoRefresh();
+                return;
+            }
+            if (Number(ticketConversationState.ticketID) !== Number(ticketID)) {
+                return;
+            }
+            loadTicketMessages(ticketID, session, true);
+        }, TICKET_MESSAGES_AUTO_REFRESH_MS);
+    }
+
+    function renderTicketMessages(messages, session) {
+        const elements = getTicketConversationElements();
+        if (!elements.history) {
+            return;
+        }
+
+        if (!Array.isArray(messages) || !messages.length) {
+            elements.history.innerHTML = '<div class="ticket-message-empty">' +
+                uiText('\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439', 'No messages yet') +
+                '</div>';
+            return;
+        }
+
+        const currentUserID = Number(session && session.userId);
+        elements.history.innerHTML = messages.map(function (message) {
+            const authorID = Number(message && message.user_id);
+            const isOwn = currentUserID > 0 && authorID === currentUserID;
+            const authorName = String(message && message.user_name || '').trim() || (
+                authorID > 0 ? ('#' + authorID) : uiText('\u0410\u0432\u0442\u043e\u0440', 'Author')
+            );
+
+            return '<div class="ticket-message-item' + (isOwn ? ' is-own' : '') + '">' +
+                '<div class="ticket-message-meta">' +
+                    '<span class="ticket-message-author">' + escapeHtml(authorName) + '</span>' +
+                    '<span class="ticket-message-role">' + escapeHtml(formatRoleLabel(message && message.user_role)) + '</span>' +
+                    '<span class="ticket-message-time">' + escapeHtml(formatDate(message && message.created_at)) + '</span>' +
+                '</div>' +
+                '<div class="ticket-message-text">' + escapeHtml(message && message.message || '') + '</div>' +
+            '</div>';
+        }).join('');
+
+        elements.history.scrollTop = elements.history.scrollHeight;
+    }
+
+    async function loadTicketMessages(ticketID, session, silent) {
+        const elements = getTicketConversationElements();
+        if (!elements.history || Number(ticketConversationState.ticketID) !== Number(ticketID)) {
+            return;
+        }
+
+        const requestID = ticketConversationState.requestID + 1;
+        ticketConversationState.requestID = requestID;
+
+        if (!silent) {
+            elements.history.innerHTML = '<div class="ticket-message-empty">' +
+                uiText('\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043f\u0435\u0440\u0435\u043f\u0438\u0441\u043a\u0438...', 'Loading conversation...') +
+                '</div>';
+        }
+
+        try {
+            const response = await apiRequest('/tickets/' + ticketID + '/messages');
+            const payload = await response.json();
+
+            if (requestID !== ticketConversationState.requestID) {
+                return;
+            }
+            if (Number(ticketConversationState.ticketID) !== Number(ticketID)) {
+                return;
+            }
+
+            const messages = Array.isArray(payload.messages) ? payload.messages : [];
+            renderTicketMessages(messages, session);
+            if (!silent) {
+                setTicketMessageError('');
+            }
+        } catch (error) {
+            if (requestID !== ticketConversationState.requestID) {
+                return;
+            }
+            if (Number(ticketConversationState.ticketID) !== Number(ticketID)) {
+                return;
+            }
+
+            if (!silent) {
+                elements.history.innerHTML = '<div class="ticket-message-empty">' +
+                    escapeHtml(error && error.message ? error.message : uiText(
+                        '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043f\u0435\u0440\u0435\u043f\u0438\u0441\u043a\u0443',
+                        'Failed to load conversation'
+                    )) +
+                    '</div>';
+            }
+        }
+    }
+
+    async function submitTicketMessage(ticketID, session) {
+        const elements = getTicketConversationElements();
+        if (!elements.input) {
+            return false;
+        }
+
+        const messageText = String(elements.input.value || '').trim();
+        if (!messageText) {
+            setTicketMessageError(uiText(
+                '\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u043d\u0435 \u0434\u043e\u043b\u0436\u043d\u043e \u0431\u044b\u0442\u044c \u043f\u0443\u0441\u0442\u044b\u043c',
+                'Message cannot be empty'
+            ));
+            return false;
+        }
+
+        setTicketMessageError('');
+        setTicketMessageFormLoading(true);
+
+        try {
+            await apiRequest('/tickets/' + ticketID + '/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: messageText })
+            });
+
+            elements.input.value = '';
+            await loadTicketMessages(ticketID, session, true);
+            await loadTickets(session);
+            return true;
+        } catch (error) {
+            if (error && error.status === 403) {
+                setTicketMessageError(uiText('\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043f\u0440\u0430\u0432', 'Insufficient permissions'));
+            } else if (error && error.status === 400) {
+                setTicketMessageError(error.message || uiText('\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438', 'Validation error.'));
+            } else {
+                setTicketMessageError(uiText(
+                    '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435',
+                    'Failed to send message'
+                ));
+            }
+            return false;
+        } finally {
+            setTicketMessageFormLoading(false);
+        }
+    }
+
+    function getTicketDetailsEditElements() {
+        return {
+            form: document.getElementById('ticketDetailsEditForm'),
+            title: document.getElementById('ticketDetailsTitle'),
+            description: document.getElementById('ticketDetailsDescription'),
+            priority: document.getElementById('ticketDetailsPriority'),
+            status: document.getElementById('ticketDetailsStatus'),
+            assigneeField: document.getElementById('ticketDetailsAssigneeField'),
+            assignee: document.getElementById('ticketDetailsAssignee'),
+            priorityNote: document.getElementById('ticketDetailsPriorityNote'),
+            readonlyNote: document.getElementById('ticketDetailsReadonlyNote'),
+            error: document.getElementById('ticketDetailsEditError'),
+            submit: document.getElementById('ticketDetailsEditSubmitBtn')
+        };
+    }
+
+    function setTicketDetailsEditError(message) {
+        const elements = getTicketDetailsEditElements();
+        if (elements.error) {
+            elements.error.textContent = message || '';
+        }
+    }
+
+    function setTicketDetailsEditFormLoading(isLoading) {
+        const elements = getTicketDetailsEditElements();
+        if (!elements.form || !elements.submit) {
+            return;
+        }
+
+        Array.from(elements.form.elements).forEach(function (element) {
+            element.disabled = Boolean(isLoading);
+        });
+
+        elements.submit.textContent = isLoading
+            ? uiText('\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435...', 'Saving...')
+            : uiText('\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c', 'Save');
+    }
+
+    async function submitTicketDetailsEditForm(ticketID, session) {
+        const elements = getTicketDetailsEditElements();
+        if (!elements.form || !elements.title || !elements.description || !elements.priority || !elements.status) {
+            return false;
+        }
+
+        const role = normalizeRole(session && session.role);
+        const allowPriorityEdit = canManageTicketPriority(session);
+        const title = String(elements.title.value || '').trim();
+        const description = String(elements.description.value || '').trim();
+        const statusID = Number(elements.status.value);
+        const currentStatusID = Number(elements.form.dataset.currentStatusId || statusID);
+
+        if (title.length < 3) {
+            setTicketDetailsEditError(uiText(
+                '\u0422\u0435\u043c\u0430 \u0434\u043e\u043b\u0436\u043d\u0430 \u0441\u043e\u0434\u0435\u0440\u0436\u0430\u0442\u044c \u043c\u0438\u043d\u0438\u043c\u0443\u043c 3 \u0441\u0438\u043c\u0432\u043e\u043b\u0430',
+                'Title must contain at least 3 characters.'
+            ));
+            return false;
+        }
+        if (description.length < 5) {
+            setTicketDetailsEditError(uiText(
+                '\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 \u0434\u043e\u043b\u0436\u043d\u043e \u0441\u043e\u0434\u0435\u0440\u0436\u0430\u0442\u044c \u043c\u0438\u043d\u0438\u043c\u0443\u043c 5 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432',
+                'Description must contain at least 5 characters.'
+            ));
+            return false;
+        }
+        if (!allowedStatusIDs.includes(statusID)) {
+            setTicketDetailsEditError(uiText('\u041d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 \u0441\u0442\u0430\u0442\u0443\u0441', 'Invalid status.'));
+            return false;
+        }
+        if (role === 'user' && statusID !== currentStatusID && statusID !== TICKET_STATUS_CLOSED_ID) {
+            setTicketDetailsEditError(uiText(
+                '\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u043c\u043e\u0436\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u0437\u0430\u043a\u0440\u044b\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0443',
+                'User can only close a ticket'
+            ));
+            return false;
+        }
+
+        const requestBody = {
+            title: title,
+            description: description,
+            status_id: statusID
+        };
+
+        if (allowPriorityEdit) {
+            const priorityID = Number(elements.priority.value);
+            if (!allowedPriorityIDs.includes(priorityID)) {
+                setTicketDetailsEditError(uiText('\u041d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 \u043f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442', 'Invalid priority.'));
+                return false;
+            }
+            requestBody.priority_id = priorityID;
+        }
+
+        if (canEditAssignee(session) && elements.assigneeField && !elements.assigneeField.hidden && elements.assignee) {
+            const assignedToValue = String(elements.assignee.value || '').trim();
+            if (assignedToValue !== '') {
+                const assignedToID = Number(assignedToValue);
+                if (!Number.isInteger(assignedToID) || assignedToID < 1) {
+                    setTicketDetailsEditError(uiText('\u041d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 \u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c', 'Invalid assignee.'));
+                    return false;
+                }
+                requestBody.assigned_to = assignedToID;
+            }
+        }
+
+        setTicketDetailsEditError('');
+        setTicketDetailsEditFormLoading(true);
+        let modalReopened = false;
+
+        try {
+            const response = await apiRequest('/tickets/' + ticketID, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestBody)
+            });
+            const updatedTicket = await response.json();
+
+            await loadTickets(session);
+            showToast('success', uiText('\u0417\u0430\u044f\u0432\u043a\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0430', 'Ticket updated'));
+            await openTicketModal(updatedTicket, session);
+            modalReopened = true;
+            return true;
+        } catch (error) {
+            if (error && error.status === 403) {
+                setTicketDetailsEditError(uiText('\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043f\u0440\u0430\u0432', 'Insufficient permissions'));
+            } else if (error && error.status === 400) {
+                setTicketDetailsEditError(error.message || uiText('\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438', 'Validation error.'));
+            } else {
+                setTicketDetailsEditError(uiText(
+                    '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0441\u043d\u043e\u0432\u0430.',
+                    'Failed to save changes. Try again.'
+                ));
+            }
+            return false;
+        } finally {
+            if (!modalReopened) {
+                setTicketDetailsEditFormLoading(false);
+            }
+        }
+    }
+
+    async function initializeTicketDetailsEditForm(ticket, session) {
+        const elements = getTicketDetailsEditElements();
+        if (!elements.form || !elements.title || !elements.description || !elements.priority || !elements.status) {
+            return;
+        }
+
+        const canEditCurrentTicket = canEditTickets(session, ticket);
+        const allowPriorityEdit = canManageTicketPriority(session);
+        const allowAssigneeEdit = canEditAssignee(session);
+        const currentStatusID = resolveStatusID(ticket);
+
+        elements.title.value = String(ticket && ticket.title || '');
+        elements.description.value = String(ticket && ticket.description || '');
+        elements.priority.value = String(resolvePriorityID(ticket));
+        elements.status.value = String(currentStatusID);
+        elements.form.dataset.currentStatusId = String(currentStatusID);
+        applyUserCloseOnlyStatusAccess(elements.status, currentStatusID, session);
+
+        if (!canEditCurrentTicket) {
+            Array.from(elements.form.elements).forEach(function (element) {
+                element.disabled = true;
+            });
+            if (elements.submit) {
+                elements.submit.hidden = true;
+            }
+            if (elements.priorityNote) {
+                elements.priorityNote.hidden = true;
+            }
+            if (elements.readonlyNote) {
+                elements.readonlyNote.hidden = false;
+            }
+            return;
+        }
+
+        if (elements.submit) {
+            elements.submit.hidden = false;
+        }
+        if (elements.readonlyNote) {
+            elements.readonlyNote.hidden = true;
+        }
+
+        elements.priority.disabled = !allowPriorityEdit;
+        if (elements.priorityNote) {
+            elements.priorityNote.hidden = allowPriorityEdit;
+        }
+
+        if (elements.assigneeField) {
+            elements.assigneeField.hidden = !allowAssigneeEdit;
+        }
+
+        if (allowAssigneeEdit && elements.assignee) {
+            const assignedID = Number(ticket && ticket.assigned_to);
+            elements.assignee.innerHTML = '<option value="">' +
+                uiText('\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430...', 'Loading...') +
+                '</option>';
+            elements.assignee.disabled = true;
+
+            try {
+                const users = await loadSupportAgents(session);
+                populateAssigneeOptions(
+                    users,
+                    Number.isInteger(assignedID) && assignedID > 0 ? assignedID : null,
+                    ticket && ticket.assigned_to_name,
+                    elements.assignee
+                );
+                elements.assignee.disabled = false;
+            } catch (error) {
+                populateAssigneeOptions(
+                    [],
+                    Number.isInteger(assignedID) && assignedID > 0 ? assignedID : null,
+                    ticket && ticket.assigned_to_name,
+                    elements.assignee
+                );
+                elements.assignee.disabled = true;
+                setTicketDetailsEditError(uiText(
+                    '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0441\u043f\u0438\u0441\u043e\u043a \u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u0435\u0439',
+                    'Failed to load assignees.'
+                ));
+            }
+        }
+
+        elements.form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            await submitTicketDetailsEditForm(Number(ticket && ticket.id), session);
+        });
+    }
+
     function hasOpenModal() {
         return ticketModalOverlay.classList.contains('is-open') ||
             editTicketModalOverlay.classList.contains('is-open') ||
@@ -2796,8 +3771,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function closeTicketModal() {
+        stopTicketConversationAutoRefresh();
+        ticketConversationState.ticketID = null;
+        ticketConversationState.requestID += 1;
         ticketModalOverlay.classList.remove('is-open');
         ticketModalOverlay.setAttribute('aria-hidden', 'true');
+        ticketModalBody.innerHTML = '';
         syncBodyModalState();
     }
 
@@ -2806,6 +3785,7 @@ document.addEventListener('DOMContentLoaded', function () {
         editTicketModalOverlay.setAttribute('aria-hidden', 'true');
         if (editTicketForm) {
             editTicketForm.reset();
+            delete editTicketForm.dataset.currentStatusId;
         }
         if (editTicketIdInput) {
             editTicketIdInput.value = '';
@@ -2824,6 +3804,12 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (editTicketPriorityNote) {
             editTicketPriorityNote.hidden = true;
+        }
+        if (editTicketStatusInput) {
+            Array.from(editTicketStatusInput.options).forEach(function (option) {
+                option.disabled = false;
+                option.hidden = false;
+            });
         }
         setTicketEditError('');
         setTicketEditFormLoading(false);
@@ -2848,7 +3834,7 @@ document.addEventListener('DOMContentLoaded', function () {
         syncBodyModalState();
     }
 
-    function openTicketModal(ticket) {
+    async function openTicketModal(ticket, session) {
         if (!ticket) {
             return;
         }
@@ -2860,19 +3846,104 @@ document.addEventListener('DOMContentLoaded', function () {
                 : uiText('\u041d\u0435 \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d', 'Unassigned')
         );
         ticketModalBody.innerHTML =
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">ID</div><div class="ticket-modal-value">#' + escapeHtml(ticket.id) + '</div></div>' +
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0422\u0435\u043c\u0430', 'Title') + '</div><div class="ticket-modal-value">' + escapeHtml(ticket.title) + '</div></div>' +
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435', 'Description') + '</div><div class="ticket-modal-value">' + escapeHtml(ticket.description || uiText('\u0411\u0435\u0437 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u044f', 'No description')) + '</div></div>' +
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u041f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442', 'Priority') + '</div><div class="ticket-modal-value">' + mapPriorityText(ticket.priority, ticket.priority_id) + '</div></div>' +
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0421\u0442\u0430\u0442\u0443\u0441', 'Status') + '</div><div class="ticket-modal-value">' + mapStatusText(ticket.status) + '</div></div>' +
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0421\u043e\u0437\u0434\u0430\u0442\u0435\u043b\u044c', 'Created by') + '</div><div class="ticket-modal-value">' + escapeHtml(createdByName) + '</div></div>' +
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0418\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c', 'Assignee') + '</div><div class="ticket-modal-value">' + escapeHtml(assignedTo) + '</div></div>' +
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0421\u043e\u0437\u0434\u0430\u043d\u0430', 'Created') + '</div><div class="ticket-modal-value">' + escapeHtml(formatDate(ticket.created_at)) + '</div></div>' +
-            '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0430', 'Updated') + '</div><div class="ticket-modal-value">' + escapeHtml(formatDate(ticket.updated_at)) + '</div></div>';
+            '<div class="ticket-workspace">' +
+                '<section class="ticket-panel ticket-summary-panel">' +
+                    '<div class="ticket-panel-title">' + uiText('\u0418\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f', 'Summary') + '</div>' +
+                    '<div class="ticket-modal-row"><div class="ticket-modal-label">ID</div><div class="ticket-modal-value">#' + escapeHtml(ticket.id) + '</div></div>' +
+                    '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0422\u0435\u043c\u0430', 'Title') + '</div><div class="ticket-modal-value">' + escapeHtml(ticket.title) + '</div></div>' +
+                    '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0421\u043e\u0437\u0434\u0430\u0442\u0435\u043b\u044c', 'Created by') + '</div><div class="ticket-modal-value">' + escapeHtml(createdByName) + '</div></div>' +
+                    '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0418\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c', 'Assignee') + '</div><div class="ticket-modal-value">' + escapeHtml(assignedTo) + '</div></div>' +
+                    '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u041f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442', 'Priority') + '</div><div class="ticket-modal-value">' + mapPriorityText(ticket.priority, ticket.priority_id) + '</div></div>' +
+                    '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0421\u0442\u0430\u0442\u0443\u0441', 'Status') + '</div><div class="ticket-modal-value">' + mapStatusText(ticket.status) + '</div></div>' +
+                    '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u0421\u043e\u0437\u0434\u0430\u043d\u0430', 'Created') + '</div><div class="ticket-modal-value">' + escapeHtml(formatDate(ticket.created_at)) + '</div></div>' +
+                    '<div class="ticket-modal-row"><div class="ticket-modal-label">' + uiText('\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0430', 'Updated') + '</div><div class="ticket-modal-value">' + escapeHtml(formatDate(ticket.updated_at)) + '</div></div>' +
+                '</section>' +
+                '<section class="ticket-panel ticket-chat-panel">' +
+                    '<div class="ticket-panel-title">' + uiText('\u041f\u0435\u0440\u0435\u043f\u0438\u0441\u043a\u0430', 'Conversation') + '</div>' +
+                    '<div class="ticket-conversation">' +
+                        '<div class="ticket-messages-history" id="ticketMessagesHistory">' +
+                            '<div class="ticket-message-empty">' + uiText('\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043f\u0435\u0440\u0435\u043f\u0438\u0441\u043a\u0438...', 'Loading conversation...') + '</div>' +
+                        '</div>' +
+                        '<form class="ticket-message-form" id="ticketMessageForm" novalidate>' +
+                            '<label class="ticket-modal-label" for="ticketMessageInput">' + uiText('\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435', 'Message') + '</label>' +
+                            '<textarea class="ticket-edit-textarea ticket-message-input" id="ticketMessageInput" minlength="1" required></textarea>' +
+                            '<div class="ticket-edit-error" id="ticketMessageError" role="alert" aria-live="polite"></div>' +
+                            '<div class="ticket-edit-actions">' +
+                                '<button type="submit" class="ticket-edit-btn ticket-edit-btn-primary" id="ticketMessageSubmitBtn">' + uiText('\u041e\u0442\u0432\u0435\u0442\u0438\u0442\u044c', 'Reply') + '</button>' +
+                            '</div>' +
+                        '</form>' +
+                    '</div>' +
+                '</section>' +
+                '<section class="ticket-panel ticket-editor-panel">' +
+                    '<div class="ticket-panel-title">' + uiText('\u0420\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435', 'Edit') + '</div>' +
+                    '<form class="ticket-edit-form" id="ticketDetailsEditForm" novalidate>' +
+                        '<div class="ticket-edit-field">' +
+                            '<label class="ticket-modal-label" for="ticketDetailsTitle">' + uiText('\u0422\u0435\u043c\u0430', 'Title') + '</label>' +
+                            '<input class="ticket-edit-input" type="text" id="ticketDetailsTitle" minlength="3" required>' +
+                        '</div>' +
+                        '<div class="ticket-edit-field">' +
+                            '<label class="ticket-modal-label" for="ticketDetailsDescription">' + uiText('\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435', 'Description') + '</label>' +
+                            '<textarea class="ticket-edit-textarea" id="ticketDetailsDescription" minlength="5" required></textarea>' +
+                        '</div>' +
+                        '<div class="ticket-edit-field">' +
+                            '<label class="ticket-modal-label" for="ticketDetailsPriority">' + uiText('\u041f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442', 'Priority') + '</label>' +
+                            '<select class="ticket-edit-select" id="ticketDetailsPriority" required>' +
+                                '<option value="1">' + uiText('\u041d\u0438\u0437\u043a\u0438\u0439', 'Low') + '</option>' +
+                                '<option value="2">' + uiText('\u0421\u0440\u0435\u0434\u043d\u0438\u0439', 'Medium') + '</option>' +
+                                '<option value="3">' + uiText('\u0412\u044b\u0441\u043e\u043a\u0438\u0439', 'High') + '</option>' +
+                            '</select>' +
+                            '<div class="ticket-edit-note" id="ticketDetailsPriorityNote" hidden>' +
+                                uiText('\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u043c\u0435\u043d\u044f\u0442\u044c \u043f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442 \u0437\u0430\u044f\u0432\u043a\u0438.', 'User cannot change ticket priority.') +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="ticket-edit-field">' +
+                            '<label class="ticket-modal-label" for="ticketDetailsStatus">' + uiText('\u0421\u0442\u0430\u0442\u0443\u0441', 'Status') + '</label>' +
+                            '<select class="ticket-edit-select" id="ticketDetailsStatus" required>' +
+                                '<option value="1">' + uiText('\u041d\u043e\u0432\u0430\u044f', 'New') + '</option>' +
+                                '<option value="2">' + uiText('\u0412 \u0440\u0430\u0431\u043e\u0442\u0435', 'In progress') + '</option>' +
+                                '<option value="3">' + uiText('\u041e\u0436\u0438\u0434\u0430\u043d\u0438\u0435', 'Waiting') + '</option>' +
+                                '<option value="4">' + uiText('\u0417\u0430\u043a\u0440\u044b\u0442\u0430', 'Closed') + '</option>' +
+                            '</select>' +
+                        '</div>' +
+                        '<div class="ticket-edit-field" id="ticketDetailsAssigneeField" hidden>' +
+                            '<label class="ticket-modal-label" for="ticketDetailsAssignee">' + uiText('\u0418\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c', 'Assignee') + '</label>' +
+                            '<select class="ticket-edit-select" id="ticketDetailsAssignee">' +
+                                '<option value="">' + uiText('\u041d\u0435 \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d', 'Unassigned') + '</option>' +
+                            '</select>' +
+                            '<div class="ticket-edit-note">' + uiText('\u0418\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044f \u043c\u043e\u0436\u0435\u0442 \u043c\u0435\u043d\u044f\u0442\u044c \u0442\u043e\u043b\u044c\u043a\u043e \u0430\u0433\u0435\u043d\u0442 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0438.', 'Only a support agent can change assignee.') + '</div>' +
+                        '</div>' +
+                        '<div class="ticket-edit-note" id="ticketDetailsReadonlyNote" hidden>' +
+                            uiText('\u0423 \u0432\u0430\u0441 \u043d\u0435\u0442 \u043f\u0440\u0430\u0432 \u043d\u0430 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435 \u044d\u0442\u043e\u0439 \u0437\u0430\u044f\u0432\u043a\u0438.', 'You do not have permission to edit this ticket.') +
+                        '</div>' +
+                        '<div class="ticket-edit-error" id="ticketDetailsEditError" role="alert" aria-live="polite"></div>' +
+                        '<div class="ticket-edit-actions">' +
+                            '<button type="submit" class="ticket-edit-btn ticket-edit-btn-primary" id="ticketDetailsEditSubmitBtn">' + uiText('\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c', 'Save') + '</button>' +
+                        '</div>' +
+                    '</form>' +
+                '</section>' +
+            '</div>';
 
         ticketModalOverlay.classList.add('is-open');
         ticketModalOverlay.setAttribute('aria-hidden', 'false');
         syncBodyModalState();
+
+        ticketConversationState.ticketID = Number(ticket.id) || null;
+        ticketConversationState.requestID += 1;
+
+        const ticketMessageForm = document.getElementById('ticketMessageForm');
+        if (ticketMessageForm) {
+            ticketMessageForm.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                await submitTicketMessage(ticketConversationState.ticketID, session);
+            });
+        }
+
+        await initializeTicketDetailsEditForm(ticket, session);
+        setTicketMessageError('');
+        setTicketMessageFormLoading(false);
+        setTicketDetailsEditError('');
+        await loadTicketMessages(ticketConversationState.ticketID, session, false);
+        startTicketConversationAutoRefresh(ticketConversationState.ticketID, session);
     }
 
     async function openEditTicketModal(ticket, session) {
@@ -2882,12 +3953,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const allowAssigneeEdit = canEditAssignee(session);
         const assignedID = Number(ticket.assigned_to);
+        const currentStatusID = resolveStatusID(ticket);
 
         editTicketIdInput.value = String(ticket.id || '');
         editTicketTitleInput.value = String(ticket.title || '');
         editTicketDescriptionInput.value = String(ticket.description || '');
         editTicketPriorityInput.value = String(resolvePriorityID(ticket));
-        editTicketStatusInput.value = String(resolveStatusID(ticket));
+        editTicketStatusInput.value = String(currentStatusID);
+        editTicketForm.dataset.currentStatusId = String(currentStatusID);
+        applyUserCloseOnlyStatusAccess(editTicketStatusInput, currentStatusID, session);
 
         if (editTicketAssigneeField) {
             editTicketAssigneeField.hidden = !allowAssigneeEdit;
@@ -2962,10 +4036,12 @@ document.addEventListener('DOMContentLoaded', function () {
             return false;
         }
 
+        const role = normalizeRole(session && session.role);
         const allowPriorityEdit = canManageTicketPriority(session);
         const title = editTicketTitleInput.value.trim();
         const description = editTicketDescriptionInput.value.trim();
         const statusID = Number(editTicketStatusInput.value);
+        const currentStatusID = Number((editTicketForm && editTicketForm.dataset.currentStatusId) || statusID);
 
         if (title.length < 3) {
             setTicketEditError(uiText(
@@ -2983,6 +4059,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (!allowedStatusIDs.includes(statusID)) {
             setTicketEditError(uiText('\u041d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 \u0441\u0442\u0430\u0442\u0443\u0441', 'Invalid status.'));
+            return false;
+        }
+        if (role === 'user' && statusID !== currentStatusID && statusID !== TICKET_STATUS_CLOSED_ID) {
+            setTicketEditError(uiText(
+                '\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u043c\u043e\u0436\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u0437\u0430\u043a\u0440\u044b\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0443',
+                'User can only close a ticket'
+            ));
             return false;
         }
 
@@ -3025,6 +4108,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             closeEditTicketModal();
             await loadTickets(session);
+            showToast('success', uiText('\u0417\u0430\u044f\u0432\u043a\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0430', 'Ticket updated'));
             return true;
         } catch (error) {
             if (error && error.status === 403) {
@@ -3078,7 +4162,7 @@ document.addEventListener('DOMContentLoaded', function () {
         setCreateTicketFormLoading(true);
 
         try {
-            await apiRequest('/tickets', {
+            const response = await apiRequest('/tickets', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -3087,9 +4171,22 @@ document.addEventListener('DOMContentLoaded', function () {
                     priority_id: priorityID
                 })
             });
+            const createdTicket = await response.json();
 
             closeCreateTicketModal();
             await loadTickets(session);
+            if (Number(createdTicket && createdTicket.id) > 0) {
+                showToast(
+                    'success',
+                    uiText(
+                        '\u0417\u0430\u044f\u0432\u043a\u0430 #' + createdTicket.id + ' \u0441\u043e\u0437\u0434\u0430\u043d\u0430',
+                        'Ticket #' + createdTicket.id + ' created'
+                    ),
+                    { key: 'ticket-created-' + createdTicket.id }
+                );
+            } else {
+                showToast('success', uiText('\u0417\u0430\u044f\u0432\u043a\u0430 \u0441\u043e\u0437\u0434\u0430\u043d\u0430', 'Ticket created'));
+            }
             return true;
         } catch (error) {
             if (error && error.status === 403) {
@@ -3297,8 +4394,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const changed = changedTicketIDs instanceof Set ? changedTicketIDs : new Set();
 
         tickets.forEach(function (ticket) {
-            const canEditCurrentTicket = canEditTickets(session, ticket);
             const row = document.createElement('tr');
+            row.classList.add('ticket-row-clickable');
             if (changed.has(String(ticket.id))) {
                 row.classList.add('ticket-row-updated');
             }
@@ -3310,11 +4407,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 '<td><span class="ticket-status ' + mapStatusClass(ticket.status) + '">' + mapStatusText(ticket.status) + '</span></td>' +
                 '<td class="text-muted"><div class="ticket-updated-meta"><span>' + formatDate(ticket.created_at) + '</span><span class="ticket-updated-badge">' + escapeHtml(formatUpdatedAgo(ticket.updated_at)) + '</span></div></td>' +
                 '<td><div class="ticket-actions">' +
-                    '<button class="action-btn action-btn-view" data-ticket-id="' + ticket.id + '" title="' + uiText('\u041f\u0440\u043e\u0441\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'View') + '"><i class="fas fa-eye"></i></button>' +
-                    (canEditCurrentTicket
-                        ? '<button class="action-btn action-btn-edit" data-ticket-id="' + ticket.id + '" title="' + uiText('\u0420\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c', 'Edit') + '"><i class="fas fa-pen"></i></button>'
-                        : '') +
+                    '<button class="action-btn action-btn-view" data-ticket-id="' + ticket.id + '" title="' + uiText('\u041e\u0442\u043a\u0440\u044b\u0442\u044c', 'Open') + '"><i class="fas fa-eye"></i></button>' +
                 '</div></td>';
+
+            row.addEventListener('click', function (event) {
+                if (event && event.target && event.target.closest('.action-btn')) {
+                    return;
+                }
+                openTicketModal(ticket, session);
+            });
+
             ticketsTableBody.appendChild(row);
         });
 
@@ -3324,17 +4426,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const ticket = tickets.find(function (item) {
                     return String(item.id) === String(ticketId);
                 });
-                openTicketModal(ticket);
-            });
-        });
-
-        ticketsTableBody.querySelectorAll('.action-btn-edit').forEach(function (button) {
-            button.addEventListener('click', function () {
-                const ticketId = button.getAttribute('data-ticket-id');
-                const ticket = tickets.find(function (item) {
-                    return String(item.id) === String(ticketId);
-                });
-                openEditTicketModal(ticket, session);
+                openTicketModal(ticket, session);
             });
         });
 
@@ -3447,6 +4539,9 @@ document.addEventListener('DOMContentLoaded', function () {
             ticketsState.currentTickets = tickets;
 
             const changedTicketIDs = isAutoRefresh ? detectChangedTicketIDs(previousTickets, tickets) : new Set();
+            if (isAutoRefresh && previousTickets.length) {
+                notifyTicketEvents(detectTicketEvents(previousTickets, tickets, session), session);
+            }
             renderTickets(tickets, session, changedTicketIDs);
             renderPagination();
         } catch (error) {
@@ -3740,6 +4835,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     window.addEventListener('beforeunload', function () {
         stopTicketsAutoRefresh();
+        stopTicketConversationAutoRefresh();
         stopServerClock();
     });
 
