@@ -52,6 +52,19 @@ func (m *serviceRepoMock) Delete(_ context.Context, _ int) error {
 	return nil
 }
 
+func (m *serviceRepoMock) GetMessages(_ context.Context, _ int) ([]domain.TicketMessage, error) {
+	return []domain.TicketMessage{}, nil
+}
+
+func (m *serviceRepoMock) CreateMessage(
+	_ context.Context,
+	_ int,
+	_ int,
+	_ string,
+) (*domain.TicketMessage, error) {
+	return nil, nil
+}
+
 func TestGetTickets_UserAssignedScopeAppliesCreatedAndAssignedFilters(t *testing.T) {
 	repo := &serviceRepoMock{
 		tickets: []domain.Ticket{

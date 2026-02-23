@@ -124,13 +124,6 @@ func (s *AuthService) Refresh(
 
 	tokenHash := hashToken(refreshToken)
 
-	rt, err := s.refreshRepo.GetByHash(ctx, tokenHash)
-	if err != nil || rt.RevokedAt != nil || time.Now().After(rt.ExpiresAt) {
-		return nil, ErrInvalidCredentials
-	}
-
-	_ = s.refreshRepo.Revoke(ctx, tokenHash)
-
 	user, err := s.users.GetUserByID(ctx, userID)
 	if err != nil {
 		return nil, ErrInvalidCredentials
@@ -148,7 +141,10 @@ func (s *AuthService) Refresh(
 
 	newHash := hashToken(newRefresh)
 
-	if err := s.refreshRepo.Create(ctx, userID, newHash, refreshExp); err != nil {
+	if err := s.refreshRepo.Rotate(ctx, userID, tokenHash, newHash, refreshExp); err != nil {
+		if errors.Is(err, repository.ErrRefreshTokenNotFound) {
+			return nil, ErrInvalidCredentials
+		}
 		return nil, err
 	}
 

@@ -3,8 +3,10 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,21 +14,39 @@ import (
 	authMiddleware "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/auth/middleware"
 	"github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/domain"
 	ticketService "github.com/FlynntDev/Parrot-Help-Desk/internal/modules/ticket/service"
+	"github.com/go-chi/chi/v5"
 )
 
 type handlerRepoMock struct {
 	lastGetManyFilter domain.TicketFilter
 
-	tickets []domain.Ticket
-	total   int
+	tickets          []domain.Ticket
+	total            int
+	ticketsByID      map[int]*domain.Ticket
+	messagesByTicket map[int][]domain.TicketMessage
+	nextMessageID    int
 }
 
 func (m *handlerRepoMock) Create(_ context.Context, _ *domain.Ticket) error {
 	return nil
 }
 
-func (m *handlerRepoMock) GetByID(_ context.Context, _ int) (*domain.Ticket, error) {
-	return nil, nil
+func (m *handlerRepoMock) GetByID(_ context.Context, id int) (*domain.Ticket, error) {
+	if m.ticketsByID != nil {
+		if ticket, ok := m.ticketsByID[id]; ok {
+			cloned := *ticket
+			return &cloned, nil
+		}
+	}
+
+	for _, ticket := range m.tickets {
+		if ticket.ID == id {
+			cloned := ticket
+			return &cloned, nil
+		}
+	}
+
+	return nil, errors.New("not found")
 }
 
 func (m *handlerRepoMock) GetMany(_ context.Context, filter domain.TicketFilter) ([]domain.Ticket, error) {
@@ -46,11 +66,58 @@ func (m *handlerRepoMock) Delete(_ context.Context, _ int) error {
 	return nil
 }
 
+func (m *handlerRepoMock) GetMessages(
+	_ context.Context,
+	ticketID int,
+) ([]domain.TicketMessage, error) {
+	source := m.messagesByTicket[ticketID]
+	messages := make([]domain.TicketMessage, 0, len(source))
+	for _, message := range source {
+		messages = append(messages, message)
+	}
+	return messages, nil
+}
+
+func (m *handlerRepoMock) CreateMessage(
+	_ context.Context,
+	ticketID int,
+	userID int,
+	messageText string,
+) (*domain.TicketMessage, error) {
+	if m.nextMessageID <= 0 {
+		m.nextMessageID = 1
+	}
+	if m.messagesByTicket == nil {
+		m.messagesByTicket = make(map[int][]domain.TicketMessage)
+	}
+
+	message := domain.TicketMessage{
+		ID:       m.nextMessageID,
+		TicketID: ticketID,
+		UserID:   userID,
+		UserName: "Agent",
+		UserRole: "support",
+		Message:  messageText,
+	}
+	m.nextMessageID++
+	m.messagesByTicket[ticketID] = append(m.messagesByTicket[ticketID], message)
+
+	cloned := message
+	return &cloned, nil
+}
+
 func withUser(req *http.Request, id int, role string) *http.Request {
 	ctx := authMiddleware.WithUser(req.Context(), &authDomain.UserContext{
 		ID:   id,
 		Role: role,
 	})
+	return req.WithContext(ctx)
+}
+
+func withTicketID(req *http.Request, ticketID string) *http.Request {
+	routeCtx := chi.NewRouteContext()
+	routeCtx.URLParams.Add("id", ticketID)
+	ctx := context.WithValue(req.Context(), chi.RouteCtxKey, routeCtx)
 	return req.WithContext(ctx)
 }
 
@@ -200,5 +267,82 @@ func TestGetTickets_ClosedScopeSetsClosedFilter(t *testing.T) {
 	}
 	if repo.lastGetManyFilter.OnlyOpen {
 		t.Fatalf("expected OnlyOpen=false")
+	}
+}
+
+func TestGetTicketMessages_ReturnsMessagesForAllowedUser(t *testing.T) {
+	repo := &handlerRepoMock{
+		ticketsByID: map[int]*domain.Ticket{
+			10: {
+				ID:        10,
+				CreatedBy: 5,
+			},
+		},
+		messagesByTicket: map[int][]domain.TicketMessage{
+			10: {
+				{
+					ID:       1,
+					TicketID: 10,
+					UserID:   5,
+					Message:  "Need help",
+				},
+			},
+		},
+	}
+	svc := ticketService.NewTicketService(repo)
+	h := NewTicketHandler(svc)
+
+	req := httptest.NewRequest(http.MethodGet, "/tickets/10/messages", nil)
+	req = withUser(req, 5, authDomain.RoleUser)
+	req = withTicketID(req, "10")
+	rr := httptest.NewRecorder()
+
+	h.GetTicketMessages(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", rr.Code)
+	}
+
+	var resp struct {
+		Messages []domain.TicketMessage `json:"messages"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
+	if len(resp.Messages) != 1 {
+		t.Fatalf("expected 1 message, got %d", len(resp.Messages))
+	}
+}
+
+func TestCreateTicketMessage_CreatesMessage(t *testing.T) {
+	repo := &handlerRepoMock{
+		ticketsByID: map[int]*domain.Ticket{
+			21: {
+				ID:        21,
+				CreatedBy: 9,
+			},
+		},
+	}
+	svc := ticketService.NewTicketService(repo)
+	h := NewTicketHandler(svc)
+
+	req := httptest.NewRequest(http.MethodPost, "/tickets/21/messages", strings.NewReader(`{"message":"reply text"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req = withUser(req, 9, authDomain.RoleUser)
+	req = withTicketID(req, "21")
+	rr := httptest.NewRecorder()
+
+	h.CreateTicketMessage(rr, req)
+
+	if rr.Code != http.StatusCreated {
+		t.Fatalf("expected status 201, got %d", rr.Code)
+	}
+
+	var message domain.TicketMessage
+	if err := json.Unmarshal(rr.Body.Bytes(), &message); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
+	if message.Message != "reply text" {
+		t.Fatalf("expected message text, got %q", message.Message)
 	}
 }

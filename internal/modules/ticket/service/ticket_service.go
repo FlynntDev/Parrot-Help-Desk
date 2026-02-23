@@ -11,8 +11,9 @@ import (
 )
 
 var (
-	ErrTicketNotFound = errors.New("ticket not found")
-	ErrAccessDenied   = errors.New("access denied")
+	ErrTicketNotFound       = errors.New("ticket not found")
+	ErrAccessDenied         = errors.New("access denied")
+	ErrInvalidTicketMessage = errors.New("ticket message is required")
 )
 
 type TicketService struct {
@@ -20,6 +21,7 @@ type TicketService struct {
 }
 
 const userDefaultPriorityID = 2
+const ticketStatusClosedID = 4
 
 func NewTicketService(repo repository.TicketRepository) *TicketService {
 	return &TicketService{repo: repo}
@@ -75,11 +77,53 @@ func (s *TicketService) GetTicketByID(
 		return nil, ErrTicketNotFound
 	}
 
-	if role == authDomain.RoleUser && ticket.CreatedBy != userID {
+	normalizedRole := strings.ToLower(strings.TrimSpace(role))
+	if normalizedRole == authDomain.RoleUser && ticket.CreatedBy != userID {
 		return nil, ErrAccessDenied
 	}
 
 	return ticket, nil
+}
+
+func (s *TicketService) GetTicketMessages(
+	ctx context.Context,
+	userID int,
+	role string,
+	ticketID int,
+) ([]domain.TicketMessage, error) {
+	if _, err := s.GetTicketByID(ctx, userID, role, ticketID); err != nil {
+		return nil, err
+	}
+
+	messages, err := s.repo.GetMessages(ctx, ticketID)
+	if err != nil {
+		return nil, err
+	}
+
+	return messages, nil
+}
+
+func (s *TicketService) CreateTicketMessage(
+	ctx context.Context,
+	userID int,
+	role string,
+	ticketID int,
+	req domain.CreateTicketMessageRequest,
+) (*domain.TicketMessage, error) {
+	if strings.TrimSpace(req.Message) == "" {
+		return nil, ErrInvalidTicketMessage
+	}
+
+	if _, err := s.GetTicketByID(ctx, userID, role, ticketID); err != nil {
+		return nil, err
+	}
+
+	created, err := s.repo.CreateMessage(ctx, ticketID, userID, strings.TrimSpace(req.Message))
+	if err != nil {
+		return nil, err
+	}
+
+	return created, nil
 }
 
 func (s *TicketService) GetTickets(
@@ -155,6 +199,9 @@ func (s *TicketService) UpdateTicket(
 			return nil, ErrAccessDenied
 		}
 		if req.PriorityID != nil {
+			return nil, ErrAccessDenied
+		}
+		if req.StatusID != nil && *req.StatusID != existing.StatusID && *req.StatusID != ticketStatusClosedID {
 			return nil, ErrAccessDenied
 		}
 	case authDomain.RoleSupport, authDomain.RoleAdmin:

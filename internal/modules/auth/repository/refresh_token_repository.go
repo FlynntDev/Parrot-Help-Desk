@@ -5,6 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/FlynntDev/Parrot-Help-Desk/internal/db"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -38,6 +40,14 @@ type RefreshTokenRepository interface {
 	RevokeAllByUser(
 		ctx context.Context,
 		userID int,
+	) error
+
+	Rotate(
+		ctx context.Context,
+		userID int,
+		oldTokenHash string,
+		newTokenHash string,
+		expiresAt time.Time,
 	) error
 }
 
@@ -120,4 +130,42 @@ func (r *RefreshTokenPG) RevokeAllByUser(
 
 	_, err := r.pool.Exec(ctx, q, userID)
 	return err
+}
+
+func (r *RefreshTokenPG) Rotate(
+	ctx context.Context,
+	userID int,
+	oldTokenHash string,
+	newTokenHash string,
+	expiresAt time.Time,
+) error {
+	return db.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		const revokeQ = `
+			UPDATE refresh_tokens
+			SET revoked_at = NOW()
+			WHERE token_hash = $1
+			  AND user_id = $2
+			  AND revoked_at IS NULL
+			  AND expires_at > NOW()
+		`
+
+		revokeResult, err := tx.Exec(ctx, revokeQ, oldTokenHash, userID)
+		if err != nil {
+			return err
+		}
+		if revokeResult.RowsAffected() == 0 {
+			return ErrRefreshTokenNotFound
+		}
+
+		const insertQ = `
+			INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+			VALUES ($1, $2, $3)
+		`
+
+		if _, err := tx.Exec(ctx, insertQ, userID, newTokenHash, expiresAt); err != nil {
+			return err
+		}
+
+		return nil
+	})
 }

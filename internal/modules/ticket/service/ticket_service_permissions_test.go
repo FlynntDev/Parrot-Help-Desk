@@ -13,8 +13,12 @@ type permissionsRepoMock struct {
 	tickets map[int]*domain.Ticket
 	nextID  int
 
-	lastCreated *domain.Ticket
-	lastUpdated *domain.Ticket
+	messagesByTicket map[int][]domain.TicketMessage
+	nextMessageID    int
+
+	lastCreated        *domain.Ticket
+	lastUpdated        *domain.Ticket
+	lastCreatedMessage *domain.TicketMessage
 }
 
 func cloneTicket(ticket *domain.Ticket) *domain.Ticket {
@@ -31,6 +35,15 @@ func cloneTicket(ticket *domain.Ticket) *domain.Ticket {
 		value := *ticket.AssignedToName
 		cloned.AssignedToName = &value
 	}
+	return &cloned
+}
+
+func cloneTicketMessage(message *domain.TicketMessage) *domain.TicketMessage {
+	if message == nil {
+		return nil
+	}
+
+	cloned := *message
 	return &cloned
 }
 
@@ -93,6 +106,54 @@ func (m *permissionsRepoMock) Update(_ context.Context, ticket *domain.Ticket) e
 
 func (m *permissionsRepoMock) Delete(_ context.Context, _ int) error {
 	return nil
+}
+
+func (m *permissionsRepoMock) GetMessages(
+	_ context.Context,
+	ticketID int,
+) ([]domain.TicketMessage, error) {
+	source := m.messagesByTicket[ticketID]
+	messages := make([]domain.TicketMessage, 0, len(source))
+	for _, message := range source {
+		messages = append(messages, message)
+	}
+	return messages, nil
+}
+
+func (m *permissionsRepoMock) CreateMessage(
+	_ context.Context,
+	ticketID int,
+	userID int,
+	messageText string,
+) (*domain.TicketMessage, error) {
+	if m.tickets == nil {
+		m.tickets = make(map[int]*domain.Ticket)
+	}
+	if _, ok := m.tickets[ticketID]; !ok {
+		return nil, errors.New("not found")
+	}
+
+	if m.messagesByTicket == nil {
+		m.messagesByTicket = make(map[int][]domain.TicketMessage)
+	}
+	if m.nextMessageID <= 0 {
+		m.nextMessageID = 1
+	}
+
+	created := domain.TicketMessage{
+		ID:       m.nextMessageID,
+		TicketID: ticketID,
+		UserID:   userID,
+		UserName: "User",
+		UserRole: "user",
+		Message:  messageText,
+	}
+	m.nextMessageID++
+
+	m.messagesByTicket[ticketID] = append(m.messagesByTicket[ticketID], created)
+	m.lastCreatedMessage = cloneTicketMessage(&created)
+
+	return cloneTicketMessage(&created), nil
 }
 
 func intPtr(value int) *int {
@@ -207,7 +268,7 @@ func TestUpdateTicket_UserCanEditWithoutPriorityChange(t *testing.T) {
 
 	updated, err := svc.UpdateTicket(context.Background(), 4, authDomain.RoleUser, 90, domain.UpdateTicketRequest{
 		Description: stringPtr("Battery drains in under an hour"),
-		StatusID:    intPtr(2),
+		StatusID:    intPtr(4),
 	})
 	if err != nil {
 		t.Fatalf("UpdateTicket returned error: %v", err)
@@ -222,7 +283,33 @@ func TestUpdateTicket_UserCanEditWithoutPriorityChange(t *testing.T) {
 	if updated.PriorityID != 2 {
 		t.Fatalf("expected returned priority to remain 2, got %d", updated.PriorityID)
 	}
-	if updated.StatusID != 2 {
-		t.Fatalf("expected status=2, got %d", updated.StatusID)
+	if updated.StatusID != 4 {
+		t.Fatalf("expected status=4, got %d", updated.StatusID)
+	}
+}
+
+func TestUpdateTicket_UserCannotSetNonClosedStatus(t *testing.T) {
+	repo := &permissionsRepoMock{
+		tickets: map[int]*domain.Ticket{
+			91: {
+				ID:          91,
+				Title:       "Network issue",
+				Description: "Wi-Fi keeps disconnecting",
+				CreatedBy:   4,
+				PriorityID:  2,
+				StatusID:    1,
+			},
+		},
+	}
+	svc := NewTicketService(repo)
+
+	_, err := svc.UpdateTicket(context.Background(), 4, authDomain.RoleUser, 91, domain.UpdateTicketRequest{
+		StatusID: intPtr(2),
+	})
+	if !errors.Is(err, ErrAccessDenied) {
+		t.Fatalf("expected ErrAccessDenied, got %v", err)
+	}
+	if repo.lastUpdated != nil {
+		t.Fatalf("expected no update call when user sets non-closed status")
 	}
 }
