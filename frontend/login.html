@@ -35,6 +35,10 @@
             padding: 20px;
             color: var(--dark-color);
         }
+
+        body.support-open {
+            overflow: hidden;
+        }
         
         .login-container {
             display: flex;
@@ -44,6 +48,7 @@
             overflow: hidden;
             box-shadow: var(--shadow);
             background-color: white;
+            border: 1px solid rgba(22, 96, 136, 0.12);
         }
         
         .brand-section {
@@ -105,29 +110,8 @@
         
         .brand-title {
             font-size: 28px;
-            margin-bottom: 20px;
+            margin-bottom: 0;
             font-weight: 700;
-        }
-        
-        .brand-description {
-            font-size: 16px;
-            line-height: 1.6;
-            opacity: 0.9;
-        }
-        
-        .tech-stack {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 30px;
-        }
-        
-        .tech-tag {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
         }
         
         .login-section {
@@ -136,6 +120,167 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
+            background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+            border-left: 1px solid rgba(22, 96, 136, 0.08);
+        }
+
+        .support-trigger-wrap {
+            margin-top: 22px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .support-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            border: 1px solid rgba(74, 111, 165, 0.25);
+            border-radius: 999px;
+            background: #fff;
+            color: var(--secondary-color);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .support-btn::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent-color);
+            animation: supportPulse 1.8s infinite;
+        }
+
+        .support-btn:hover {
+            border-color: rgba(74, 111, 165, 0.45);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(74, 111, 165, 0.2);
+        }
+
+        .support-btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.25);
+        }
+
+        @keyframes supportPulse {
+            0% { box-shadow: 0 0 0 0 rgba(23, 162, 184, 0.45); }
+            70% { box-shadow: 0 0 0 10px rgba(23, 162, 184, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(23, 162, 184, 0); }
+        }
+
+        .support-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(22, 36, 56, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            z-index: 2000;
+        }
+
+        .support-overlay.is-open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .support-modal {
+            width: min(430px, 100%);
+            background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+            border-radius: 12px;
+            border: 1px solid #dbe4f0;
+            box-shadow: 0 18px 45px rgba(22, 36, 56, 0.28);
+            padding: 22px;
+            position: relative;
+            transform: translateY(16px) scale(0.98);
+            opacity: 0;
+            transition: all 0.25s ease;
+        }
+
+        .support-overlay.is-open .support-modal {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .support-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #eef3fa;
+            color: var(--gray-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .support-close:hover {
+            color: var(--dark-color);
+            background: #e2eaf5;
+        }
+
+        .support-title {
+            font-size: 20px;
+            color: var(--secondary-color);
+            margin-bottom: 8px;
+        }
+
+        .support-subtitle {
+            font-size: 14px;
+            color: var(--gray-color);
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .support-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .support-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px;
+            border-radius: var(--border-radius);
+            background-color: white;
+            border: 1px solid #e3e9f1;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.25s ease;
+        }
+
+        .support-item:hover {
+            border-color: rgba(74, 111, 165, 0.35);
+            box-shadow: 0 4px 12px rgba(74, 111, 165, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .support-item i {
+            color: var(--primary-color);
+            margin-top: 2px;
+        }
+
+        .support-item-title {
+            font-size: 13px;
+            color: var(--gray-color);
+            margin-bottom: 3px;
+        }
+
+        .support-item-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--dark-color);
         }
         
         .login-header {
@@ -298,37 +443,10 @@
             font-size: 14px;
         }
         
-        .demo-credentials {
-            background-color: #f8f9fa;
-            border-radius: var(--border-radius);
-            padding: 20px;
-            margin-top: 30px;
-            border-left: 4px solid var(--accent-color);
-        }
-        
-        .demo-title {
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 10px;
-            color: var(--dark-color);
-        }
-        
-        .demo-info {
-            font-size: 14px;
-            line-height: 1.5;
-        }
-        
-        .demo-info code {
-            background-color: #e9ecef;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-family: monospace;
-        }
-        
         @media (max-width: 768px) {
             .login-container {
                 flex-direction: column;
-                max-width: 500px;
+                max-width: 560px;
             }
             
             .brand-section {
@@ -337,10 +455,8 @@
             
             .login-section {
                 padding: 40px 30px;
-            }
-            
-            .tech-stack {
-                justify-content: center;
+                border-left: none;
+                border-top: 1px solid rgba(22, 96, 136, 0.08);
             }
         }
         
@@ -353,6 +469,11 @@
             
             .brand-section, .login-section {
                 padding: 25px;
+            }
+
+            .support-btn {
+                width: 100%;
+                justify-content: center;
             }
         }
     </style>
@@ -368,20 +489,6 @@
             
             <div class="brand-info">
                 <h1 class="brand-title">Система поддержки пользователей</h1>
-                <p class="brand-description">
-                    Современная система управления обращениями пользователей с REST API на Go, 
-                    реальным временем через WebSocket и аналитикой. Войдите, чтобы получить доступ 
-                    к панели управления тикетами.
-                </p>
-                
-                <div class="tech-stack">
-                    <span class="tech-tag">Go (chi)</span>
-                    <span class="tech-tag">PostgreSQL</span>
-                    <span class="tech-tag">Redis</span>
-                    <span class="tech-tag">WebSocket</span>
-                    <span class="tech-tag">JWT Auth</span>
-                    <span class="tech-tag">Docker</span>
-                </div>
             </div>
         </div>
         
@@ -443,20 +550,45 @@
                     <span>Вход выполнен успешно! Перенаправление...</span>
                 </div>
             </form>
-            
-            <div class="demo-credentials">
-                <div class="demo-title">Демо-доступ</div>
-                <div class="demo-info">
-                    Для тестирования используйте:<br>
-                    • Администратор: <code>admin@helpdesk.local</code> / <code>123456</code><br>
-                    • Агент поддержки: <code>agent1@helpdesk.local</code> / <code>123456</code><br>
-                    • Пользователь: <code>user1@helpdesk.local</code> / <code>123456</code>
-                </div>
+
+            <div class="support-trigger-wrap">
+                <button type="button" class="support-btn" id="openSupport">
+                    <i class="fas fa-headset"></i>
+                    <span>Контакты поддержки</span>
+                </button>
             </div>
             
             <div class="login-footer">
                 <p>© 2026 Parrot Help Desk. Все права защищены.</p>
-                <p>Версия: 0.0.1 (Этап 2: Аутентификация)</p>
+                <p>Версия: 0.0.8 </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="support-overlay" id="supportOverlay" aria-hidden="true">
+        <div class="support-modal" role="dialog" aria-modal="true" aria-labelledby="supportTitle">
+            <button type="button" class="support-close" id="closeSupport" aria-label="Закрыть контакты поддержки">
+                <i class="fas fa-times"></i>
+            </button>
+            <h3 class="support-title" id="supportTitle">Поддержка</h3>
+            <p class="support-subtitle">Если возникли вопросы по входу, свяжитесь с нашей командой.</p>
+
+            <div class="support-list">
+                <a class="support-item" href="tel:+78005550123">
+                    <i class="fas fa-phone-alt"></i>
+                    <div>
+                        <div class="support-item-title">Телефон поддержки</div>
+                        <div class="support-item-value">+7 (800) 555-01-23</div>
+                    </div>
+                </a>
+
+                <a class="support-item" href="mailto:support@parrothelpdesk.local">
+                    <i class="fas fa-envelope"></i>
+                    <div>
+                        <div class="support-item-title">Почта поддержки</div>
+                        <div class="support-item-value">support@parrothelpdesk.local</div>
+                    </div>
+                </a>
             </div>
         </div>
     </div>
@@ -482,6 +614,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const formErrorText = document.getElementById('formErrorText');
     const formSuccess = document.getElementById('formSuccess');
     const rememberMeCheckbox = document.getElementById('rememberMe');
+    const openSupportBtn = document.getElementById('openSupport');
+    const closeSupportBtn = document.getElementById('closeSupport');
+    const supportOverlay = document.getElementById('supportOverlay');
 
     function parseJwtPayload(token) {
         try {
@@ -541,10 +676,33 @@ document.addEventListener('DOMContentLoaded', function () {
         const rememberData = JSON.parse(remember);
         usernameInput.value = rememberData.email || '';
         rememberMeCheckbox.checked = true;
-    } else {
-        usernameInput.value = 'admin@helpdesk.local';
     }
-    passwordInput.value = '123456';
+
+    function openSupport() {
+        supportOverlay.classList.add('is-open');
+        supportOverlay.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('support-open');
+    }
+
+    function closeSupport() {
+        supportOverlay.classList.remove('is-open');
+        supportOverlay.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('support-open');
+    }
+
+    openSupportBtn.addEventListener('click', openSupport);
+    closeSupportBtn.addEventListener('click', closeSupport);
+    supportOverlay.addEventListener('click', function (e) {
+        if (e.target === supportOverlay) {
+            closeSupport();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && supportOverlay.classList.contains('is-open')) {
+            closeSupport();
+        }
+    });
 
     togglePasswordBtn.addEventListener('click', function () {
         const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
